@@ -1,29 +1,20 @@
-use rdkafka::util::duration_to_millis;
-
 use std::fmt;
 use std::ops::{Add, AddAssign, Div};
 use std::time::Duration;
-
-//
-// ********** SECONDS **********
-//
 
 #[derive(Copy, Clone, Debug, Ord, PartialOrd, Eq, PartialEq)]
 pub struct Seconds(pub Duration);
 
 impl fmt::Display for Seconds {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let millis = self.0.as_millis() as f64;
         if f.alternate() {
-            write!(f, "{:.3}", duration_to_millis(self.0) as f64 / 1000.0)
+            write!(f, "{:.3}", millis / 1000.0)
         } else {
-            write!(f, "{:.3} seconds", duration_to_millis(self.0) as f64 / 1000.0)
+            write!(f, "{:.3} seconds", millis / 1000.0)
         }
     }
 }
-
-//
-// ********** MESSAGES **********
-//
 
 #[derive(Copy, Clone, Debug, PartialOrd, PartialEq)]
 pub struct Messages(pub f64);
@@ -56,8 +47,8 @@ impl Div<f64> for Messages {
     }
 }
 
-impl From<u64> for Messages {
-    fn from(amount: u64) -> Messages {
+impl From<usize> for Messages {
+    fn from(amount: usize) -> Messages {
         Messages(amount as f64)
     }
 }
@@ -72,18 +63,15 @@ impl fmt::Display for Messages {
     }
 }
 
-//
-// ********** BYTES **********
-//
-const GB: f64 = (1<<30) as f64;
-const MB: f64 = (1<<20) as f64;
-const KB: f64 = (1<<10) as f64;
+const GB: f64 = (1 << 30) as f64;
+const MB: f64 = (1 << 20) as f64;
+const KB: f64 = (1 << 10) as f64;
 
 #[derive(Copy, Clone, Debug, PartialOrd, PartialEq)]
 pub struct Bytes(pub f64);
 
-impl From<u64> for Bytes {
-    fn from(amount: u64) -> Bytes {
+impl From<usize> for Bytes {
+    fn from(amount: usize) -> Bytes {
         Bytes(amount as f64)
     }
 }
@@ -124,10 +112,6 @@ impl fmt::Display for Bytes {
     }
 }
 
-//
-// ********** RATE **********
-//
-
 #[derive(Debug)]
 pub struct Rate<T> {
     pub amount: T,
@@ -156,9 +140,9 @@ impl Div<Seconds> for Bytes {
     }
 }
 
-impl<T: Div<f64, Output=T> + fmt::Display + Copy> fmt::Display for Rate<T> {
+impl<T: Div<f64, Output = T> + fmt::Display + Copy> fmt::Display for Rate<T> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let duration_s = duration_to_millis(self.duration) as f64 / 1000f64;
+        let duration_s = self.duration.as_millis() as f64 / 1000f64;
         if f.alternate() {
             write!(f, "{:#}", self.amount / duration_s)
         } else {
@@ -166,4 +150,3 @@ impl<T: Div<f64, Output=T> + fmt::Display + Copy> fmt::Display for Rate<T> {
         }
     }
 }
-

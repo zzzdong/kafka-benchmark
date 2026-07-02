@@ -1,36 +1,71 @@
-#[macro_use]
-extern crate clap;
-extern crate env_logger;
-extern crate futures;
-extern crate rand;
-extern crate rdkafka;
-#[macro_use]
-extern crate serde_derive;
-extern crate serde_yaml;
+use clap::{Parser, Subcommand};
+use env_logger;
 
+mod benchmark;
+mod clients;
 mod config;
-mod consumer;
-mod producer;
+mod content;
 mod units;
 
-use config::{ConsumerBenchmark, ProducerBenchmark};
+#[derive(Parser)]
+#[command(name = "kafka-benchmark", version = "0.3.0", about = "A tool to benchmark Kafka clusters")]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
+}
 
-fn main() {
-    let matches = clap_app!(app =>
-        (name: "kafka benchmark")
-        (@arg benchmark_type: +takes_value +required "Benchmark type ('producer' or 'consumer')")
-        (@arg config: +takes_value +required "The configuration file")
-        (@arg scenario: +takes_value +required "The scenario you want to execute")
-    ).get_matches();
+#[derive(Subcommand)]
+enum Commands {
+    Producer {
+        #[arg(long, default_value = "rdkafka")]
+        client: clients::ClientType,
+        
+        #[arg(short = 'c', long, required = true)]
+        config: String,
+        
+        #[arg(short = 's', long, required = true)]
+        scenario: String,
+    },
+    
+    Consumer {
+        #[arg(long, default_value = "rdkafka")]
+        client: clients::ClientType,
+        
+        #[arg(short = 'c', long, required = true)]
+        config: String,
+        
+        #[arg(short = 's', long, required = true)]
+        scenario: String,
+    },
+}
 
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     env_logger::init();
-
-    let config_file = matches.value_of("config").unwrap();
-    let scenario_name = matches.value_of("scenario").unwrap();
-
-    match matches.value_of("benchmark_type").unwrap() {
-        "consumer" => consumer::run(&ConsumerBenchmark::from_file(config_file), scenario_name),
-        "producer" => producer::run(&ProducerBenchmark::from_file(config_file), scenario_name),
-        _ => println!("Undefined benchmark type. Please use 'producer' or 'consumer'"),
+    
+    let cli = Cli::parse();
+    
+    match cli.command {
+        Commands::Producer { client, config, scenario } => {
+            let benchmark_config = config::ProducerBenchmark::from_file(&config);
+            let scenario_config = benchmark_config
+                .scenarios
+                .get(&scenario)
+                .expect("The specified scenario cannot be found");
+            
+            benchmark::producer::run(scenario_config, client).await?;
+        }
+        
+        Commands::Consumer { client, config, scenario } => {
+            let benchmark_config = config::ConsumerBenchmark::from_file(&config);
+            let scenario_config = benchmark_config
+                .scenarios
+                .get(&scenario)
+                .expect("The specified scenario cannot be found");
+            
+            benchmark::consumer::run(scenario_config, client).await?;
+        }
     }
+    
+    Ok(())
 }

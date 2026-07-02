@@ -1,0 +1,31 @@
+---
+default:
+  threads: 2
+  producer_type: BaseProducer
+  partition_count: 3
+  producer_config:
+    bootstrap.servers: localhost:9092
+    queue.buffering.max.ms: 100
+    queue.buffering.max.messages: 1000000
+
+scenarios:
+  quick_10B:
+    repeat_times: 1
+    repeat_pause: 0
+    topic: benchmark_quick_10B
+    message_size: 10
+    message_count: 100000
+
+  quick_1KB:
+    repeat_times: 1
+    repeat_pause: 0
+    topic: benchmark_quick_1KB
+    message_size: 1024
+    message_count: 10000
+
+  quick_10KB:
+    repeat_times: 1
+    repeat_pause: 0
+    topic: benchmark_quick_10KB
+    message_size: 10240
+    message_count: 1000

@@ -1,0 +1,23 @@
+---
+default:
+  repeat_times: 1
+  repeat_pause: 0
+  topic: benchmark_quick_10B
+  consumer_config:
+    bootstrap.servers: localhost:9092
+    group.id: 'benchmark_consumer_group'
+    auto.offset.reset: earliest
+    enable.auto.commit: false
+
+scenarios:
+  quick_10B:
+    topic: benchmark_quick_10B
+    message_limit: 100000
+
+  quick_1KB:
+    topic: benchmark_quick_1KB
+    message_limit: 10000
+
+  quick_10KB:
+    topic: benchmark_quick_10KB
+    message_limit: 1000

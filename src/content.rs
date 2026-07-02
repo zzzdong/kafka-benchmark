@@ -1,37 +1,31 @@
-use rand::{self, Rng};
+use rand::Rng;
 
 pub struct CachedMessages(Vec<Vec<u8>>);
 
 impl CachedMessages {
-    pub fn new(msg_size: u64, cache_size: u64) -> CachedMessages {
+    pub fn new(msg_size: usize, cache_size: usize) -> CachedMessages {
         let messages = (0..(cache_size / msg_size))
             .map(|_| {
                 rand::thread_rng()
-                    .gen_iter::<u8>()
-                    .map(|v| v % 86 + 40)
-                    .take(msg_size as usize)
+                    .sample_iter(&rand::distributions::Uniform::new(40u8, 126u8))
+                    .take(msg_size)
                     .collect::<Vec<u8>>()
             })
             .collect::<Vec<_>>();
         CachedMessages(messages)
     }
-}
 
-impl<'a> IntoIterator for &'a CachedMessages {
-    type Item = &'a [u8];
-    type IntoIter = CachedMessagesIterator<'a>;
-
-    fn into_iter(self) -> Self::IntoIter {
+    pub fn iter(&self) -> CachedMessagesIterator<'_> {
         CachedMessagesIterator {
-            index: rand::thread_rng().gen_range(0, self.0.len()),
+            index: rand::thread_rng().gen_range(0..self.0.len()),
             cache: self,
         }
     }
 }
 
 pub struct CachedMessagesIterator<'a> {
-    pub index: usize,
-    pub cache: &'a CachedMessages,
+    index: usize,
+    cache: &'a CachedMessages,
 }
 
 impl<'a> Iterator for CachedMessagesIterator<'a> {
