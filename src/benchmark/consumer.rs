@@ -1,77 +1,141 @@
-use crate::clients::{ClientType, ConsumerConfig};
+use crate::clients::{ClientType, ConsumerConfig, ConsumerMode};
 use crate::config::ConsumerScenario;
-use crate::units::{Bytes, Messages, Seconds};
+use crate::report::{print_run_header, print_single_run, RunResult};
+use crate::verify;
 use std::time::{Duration, Instant};
-use std::u64;
 
-pub async fn run(config: &ConsumerScenario, client_type: ClientType) -> Result<(), Box<dyn std::error::Error>> {
+/// Run a single consumer benchmark.
+/// Captures all message payloads for optional verification.
+pub async fn run(
+    config: &ConsumerScenario,
+    client_type: ClientType,
+    mode: ConsumerMode,
+) -> Result<Vec<RunResult>, Box<dyn std::error::Error>> {
     let consumer_config = ConsumerConfig {
         client_type,
         config: config.consumer_config.clone(),
         topic: config.topic.clone(),
         message_limit: config.message_limit,
+        mode,
     };
-    
-    let consumer = crate::clients::create_consumer(&consumer_config).await?;
-    consumer.subscribe(&[&config.topic]).await?;
-    
+    // Log which mode we're using
+    print_run_header("consumer", &client_type.to_string(), &config.topic);
+    println!("  mode: {}", mode);
+
+    print_run_header("consumer", &client_type.to_string(), &config.topic);
     println!(
-        "Scenario: {}, client: {}, consuming from topic {}",
-        config.topic, client_type, config.topic
+        "  repeat {} times, {}s pause, limit {} msgs",
+        config.repeat_times, config.repeat_pause, config.message_limit,
     );
-    
-    let limit = if config.message_limit < 0 {
-        u64::MAX
-    } else {
-        config.message_limit as u64
-    };
-    
-    let mut start_time = Instant::now();
-    let mut messages = 0;
-    let mut bytes = 0;
-    
-    while messages < limit {
-        match consumer.next_message().await {
-            Ok(None) => break,
-            Ok(Some(message)) => {
-                if messages == 0 {
-                    println!("First message received");
-                    start_time = Instant::now();
+
+    let mut results = Vec::with_capacity(config.repeat_times as usize);
+
+    for run_idx in 0..config.repeat_times {
+        let consumer = crate::clients::create_consumer(&consumer_config).await?;
+        consumer.subscribe(&[&config.topic]).await?;
+
+        // Small delay to let the consumer join the group
+        tokio::time::sleep(Duration::from_millis(500)).await;
+
+        let limit = if config.message_limit < 0 {
+            u64::MAX
+        } else {
+            config.message_limit as u64
+        };
+
+        let mut messages: u64 = 0;
+        let mut bytes: u64 = 0;
+        let mut first_received = false;
+        let mut received_payloads: Vec<Vec<u8>> = Vec::new();
+        let start_time = Instant::now();
+
+        while messages < limit {
+            match tokio::time::timeout(Duration::from_secs(3), consumer.next_message()).await {
+                Ok(Ok(None)) => break,
+                Ok(Ok(Some(msg))) => {
+                    if !first_received {
+                        first_received = true;
+                    }
+                    messages += 1;
+                    bytes += msg.payload.len() as u64 + msg.key.len() as u64;
+                    received_payloads.push(msg.payload);
                 }
-                messages += 1;
-                bytes += message.payload.len() + message.key.len();
-            }
-            Err(e) => {
-                eprintln!("Error: {}", e);
+                Ok(Err(e)) => {
+                    eprintln!("Consumer error: {}", e);
+                }
+                Err(_) => {
+                    eprintln!("⚠ Consumer timeout: no message for 3 seconds (got {}/{})", messages, limit);
+                    break;
+                }
             }
         }
-    }
-    
-    consumer.commit().await?;
-    
-    let stats = ConsumerBenchmarkStats::new(messages, bytes, start_time.elapsed());
-    stats.print();
-    
-    Ok(())
-}
 
-struct ConsumerBenchmarkStats {
-    messages: Messages,
-    bytes: Bytes,
-    time: Seconds,
-}
+        consumer.commit().await?;
 
-impl ConsumerBenchmarkStats {
-    fn new(messages: u64, bytes: usize, time: Duration) -> ConsumerBenchmarkStats {
-        ConsumerBenchmarkStats {
-            messages: Messages::from(messages as usize),
-            bytes: Bytes::from(bytes),
-            time: Seconds(time),
+        let duration = start_time.elapsed();
+
+        // Verification
+        let verification = if messages > 0 && verify::has_sequence_number(&received_payloads[0]) {
+            let outcome = verify::collect_seq_nums(&received_payloads);
+            let expected = messages; // We know exactly how many we got
+            let (missing, dup, ooo, corrupt, all_ok) =
+                verify::verify_sequence_integrity(&outcome.received_seqs, expected, false);
+            Some(crate::report::VerificationResult {
+                expected_messages: expected,
+                received_messages: outcome.received_seqs.len() as u64,
+                missing_count: missing,
+                duplicate_count: dup,
+                out_of_order_count: ooo,
+                payload_corrupt_count: corrupt,
+                all_match: all_ok,
+            })
+        } else {
+            None
+        };
+
+        // Report this run
+        let label = format!(
+            "[{}/{}] Consumed",
+            run_idx + 1,
+            config.repeat_times
+        );
+        print_single_run(messages, bytes, duration, 0, &label);
+
+        let mut run_result = RunResult::new(
+            &client_type.to_string(),
+            "consumer",
+            &config.topic,
+            duration,
+            messages,
+            bytes,
+            0,
+        );
+        if let Some(v) = verification {
+            if !v.all_match {
+                println!(
+                    "  ⚠ Verification: missing={}, dup={}, ooo={}, corrupt={}",
+                    v.missing_count, v.duplicate_count, v.out_of_order_count, v.payload_corrupt_count
+                );
+            } else {
+                println!("  ✓ Verification passed: all {} messages valid", messages);
+            }
+            run_result = run_result.with_verification(v);
+        }
+        results.push(run_result);
+
+        if run_idx != config.repeat_times - 1 {
+            println!("  Pausing for {} seconds...", config.repeat_pause);
+            tokio::time::sleep(Duration::from_secs(config.repeat_pause)).await;
         }
     }
-    
-    fn print(&self) {
-        println!("Received: {}, {}", self.messages, self.bytes);
-        println!("Elapsed:  {} ({}, {})", self.time, self.messages / self.time, self.bytes / self.time)
+
+    // Print average if multiple runs
+    if config.repeat_times > 1 {
+        let total_dur: Duration = results.iter().map(|r| Duration::from_secs_f64(r.duration_secs)).sum();
+        let total_msgs: u64 = results.iter().map(|r| r.total_messages).sum();
+        let total_bytes: u64 = results.iter().map(|r| r.total_bytes).sum();
+        print_single_run(total_msgs, total_bytes, total_dur, 0, "Average across runs");
     }
+
+    Ok(results)
 }

@@ -5,7 +5,8 @@ default:
   producer_config:
     bootstrap.servers: localhost:9092
     queue.buffering.max.ms: 100
-    queue.buffering.max.messages: 1000000
+    queue.buffering.max.messages: 10000000
+    queue.buffering.max.kbytes: 1048576
 
 scenarios:
   10B_bursts:

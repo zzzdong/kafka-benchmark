@@ -7,7 +7,7 @@ fn or_expect<T: Clone>(first: &Option<T>, second: &Option<T>, name: &str) -> T {
         .as_ref()
         .cloned()
         .or_else(|| second.clone())
-        .expect(&format!("Missing configuration parameter: {}", name))
+        .unwrap_or_else(|| panic!("Missing configuration parameter: {}", name))
 }
 
 #[derive(Debug, Serialize, Deserialize)]
