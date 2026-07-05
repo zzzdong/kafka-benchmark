@@ -1,13 +1,13 @@
+use super::Message as BenchMessage;
 use super::{
     BenchConsumer, BenchError, BenchProducer, ConsumerConfig, ConsumerMode, ProducerConfig,
 };
-use super::Message as BenchMessage;
+use bytes::Bytes;
 use kafka_client::{
     admin::NewTopic, Client, ConsumerConfig as KafkaConsumerConfig,
     ConsumerStream, KafkaErrorCode, Producer,
     ProducerConfig as KafkaProducerConfig, ProducerRecord,
 };
-use bytes::Bytes;
 use std::collections::HashMap;
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::sync::Arc;
@@ -70,38 +70,47 @@ impl KafkaClientProducer {
 
         // acks: YAML "acks" -> with_acks()
         if let Some(v) = config.config.get("acks")
-            && let Ok(a) = v.parse::<i16>() {
-                producer_cfg = producer_cfg.with_acks(a);
-            }
+            && let Ok(a) = v.parse::<i16>()
+        {
+            producer_cfg = producer_cfg.with_acks(a);
+        }
 
         // request.timeout.ms: YAML "request.timeout.ms" -> with_timeout()
         if let Some(v) = config.config.get("request.timeout.ms")
-            && let Ok(ms) = v.parse::<i32>() {
-                producer_cfg = producer_cfg.with_timeout(ms);
-            }
+            && let Ok(ms) = v.parse::<i32>()
+        {
+            producer_cfg = producer_cfg.with_timeout(ms);
+        }
 
         // message.send.max.retries: YAML "message.send.max.retries" -> with_retries()
         if let Some(v) = config.config.get("message.send.max.retries")
-            && let Ok(r) = v.parse::<u32>() {
-                producer_cfg = producer_cfg.with_retries(r);
-            }
+            && let Ok(r) = v.parse::<u32>()
+        {
+            producer_cfg = producer_cfg.with_retries(r);
+        }
 
         // linger.ms: YAML "queue.buffering.max.ms" or "linger.ms" -> with_linger()
-        if let Some(v) = config.config.get("linger.ms")
+        if let Some(v) = config
+            .config
+            .get("linger.ms")
             .or_else(|| config.config.get("queue.buffering.max.ms"))
-            && let Ok(ms) = v.parse::<u64>() {
-                producer_cfg = producer_cfg.with_linger(ms);
-            }
+            && let Ok(ms) = v.parse::<u64>()
+        {
+            producer_cfg = producer_cfg.with_linger(ms);
+        }
 
         // batch.size: YAML "batch.size" -> with_batch_size()
         // Note: queue.buffering.max.kbytes is rdkafka-specific; do NOT map it to
         // kafka_client's batch_size (the semantics are different).
         if let Some(v) = config.config.get("batch.size")
-            && let Ok(bytes) = v.parse::<usize>() {
-                producer_cfg = producer_cfg.with_batch_size(bytes);
-            }
+            && let Ok(bytes) = v.parse::<usize>()
+        {
+            producer_cfg = producer_cfg.with_batch_size(bytes);
+        }
 
-        let producer = client.producer(producer_cfg).await;
+        let producer = client
+            .producer(producer_cfg)
+            .await;
 
         Ok(Arc::new(KafkaClientProducer { producer }))
     }
@@ -132,8 +141,9 @@ impl BenchProducer for KafkaClientProducer {
             .map_err(|e| BenchError::KafkaError(format!("{}", e)))
     }
 
-    /// kafka_client 的 send_direct 当前有运行时问题。
-    /// 单条发送走 send_batch(1) + flush，语义等价但能正常工作。
+    /// Send a single message. 
+    /// 与 rdkafka BaseProducer.send() 对等：消息进入内部缓冲区立即返回，
+    /// 不等待 broker ack。调用方应在最后调用 flush() 确保送达。
     async fn send_direct(
         &self,
         topic: &str,
@@ -222,17 +232,20 @@ impl BenchConsumer for KafkaClientConsumer {
             }
         }
         if let Some(v) = self.config.get("enable.auto.commit")
-            && let Ok(val) = v.parse::<bool>() {
-                consumer_cfg = consumer_cfg.with_auto_commit(val);
-            }
+            && let Ok(val) = v.parse::<bool>()
+        {
+            consumer_cfg = consumer_cfg.with_auto_commit(val);
+        }
         if let Some(v) = self.config.get("session.timeout.ms")
-            && let Ok(ms) = v.parse::<u64>() {
-                consumer_cfg = consumer_cfg.with_session_timeout(Duration::from_millis(ms));
-            }
+            && let Ok(ms) = v.parse::<u64>()
+        {
+            consumer_cfg = consumer_cfg.with_session_timeout(Duration::from_millis(ms));
+        }
         if let Some(v) = self.config.get("max.poll.records")
-            && let Ok(n) = v.parse::<usize>() {
-                consumer_cfg = consumer_cfg.with_max_poll_records(n);
-            }
+            && let Ok(n) = v.parse::<usize>()
+        {
+            consumer_cfg = consumer_cfg.with_max_poll_records(n);
+        }
 
         // Group mode: set group.id from YAML (rdkafka reads it automatically)
         if self.mode == ConsumerMode::Group {
@@ -318,7 +331,10 @@ pub async fn create_topic(
     match result {
         Ok(result) => {
             if result.is_success() {
-                println!("Topic '{}' created with {} partitions", topic, partition_count);
+                println!(
+                    "Topic '{}' created with {} partitions",
+                    topic, partition_count
+                );
             } else if result.already_exists() {
                 println!("Topic '{}' already exists", topic);
             } else {

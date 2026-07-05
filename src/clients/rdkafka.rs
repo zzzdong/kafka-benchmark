@@ -128,7 +128,7 @@ impl BenchConsumer for RdKafkaConsumer {
                 for partition in topic_metadata.partitions() {
                     tpl.add_partition(topic, partition.id());
                 }
-                // Set offset to earliest for all partitions
+                // Set offset to earliest for all partitions at assignment time
                 tpl.set_all_offsets(rdkafka::Offset::Beginning)
                     .map_err(|e| BenchError::KafkaError(format!("Failed to set offsets: {}", e)))?;
 

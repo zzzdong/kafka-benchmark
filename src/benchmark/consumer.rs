@@ -34,7 +34,7 @@ pub async fn run(
         let consumer = crate::clients::create_consumer(&consumer_config).await?;
         consumer.subscribe(&[&config.topic]).await?;
 
-        // Small delay to let the consumer join the group
+        // Delay to let the consumer join the group / seek to beginning
         tokio::time::sleep(Duration::from_millis(500)).await;
 
         let limit = if config.message_limit < 0 {
@@ -77,9 +77,17 @@ pub async fn run(
         // Verification
         let verification = if messages > 0 && verify::has_sequence_number(&received_payloads[0]) {
             let outcome = verify::collect_seq_nums(&received_payloads);
-            let expected = messages; // We know exactly how many we got
+            // Use message_limit as expected count if set, otherwise use actual count.
+            // This verifies we received exactly the expected set of sequence numbers
+            // (only meaningful when consuming the entire produced set).
+            let expected = if config.message_limit > 0 {
+                config.message_limit as u64
+            } else {
+                messages
+            };
+            let allow_missing = config.message_limit <= 0;
             let (missing, dup, ooo, corrupt, all_ok) =
-                verify::verify_sequence_integrity(&outcome.received_seqs, expected, false);
+                verify::verify_sequence_integrity(&outcome.received_seqs, expected, allow_missing);
             Some(crate::report::VerificationResult {
                 expected_messages: expected,
                 received_messages: outcome.received_seqs.len() as u64,
@@ -112,9 +120,18 @@ pub async fn run(
         );
         if let Some(v) = verification {
             if !v.all_match {
+                let min_seq = received_payloads.iter()
+                    .filter_map(|p| verify::extract_seq_num(p))
+                    .min()
+                    .unwrap_or(0);
+                let max_seq = received_payloads.iter()
+                    .filter_map(|p| verify::extract_seq_num(p))
+                    .max()
+                    .unwrap_or(0);
                 println!(
-                    "  ⚠ Verification: missing={}, dup={}, ooo={}, corrupt={}",
-                    v.missing_count, v.duplicate_count, v.out_of_order_count, v.payload_corrupt_count
+                    "  ⚠ Verification: missing={}, dup={}, ooo={}, corrupt={} | seq range: {}..={}",
+                    v.missing_count, v.duplicate_count, v.out_of_order_count, v.payload_corrupt_count,
+                    min_seq, max_seq
                 );
             } else {
                 println!("  ✓ Verification passed: all {} messages valid", messages);

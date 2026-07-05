@@ -90,11 +90,12 @@ impl std::fmt::Display for ProducerMode {
 /// | Method          | Behavior                            | Returns        |
 /// |-----------------|--------------------------------------|----------------|
 /// | `send`          | Buffer, wait for batch flush + ack   | `Result<()>`   |
-/// | `send_direct`   | Immediate send, wait for broker ack  | `Result<()>`   |
+/// | `send_direct`   | Single message into buffer, no wait  | `Result<()>`   |
 /// | `send_batch`    | Batch buffer only, no per-record ack | `Result<usize>`|
 ///
-/// All implementations must call `flush()` after a series of sends to
-/// ensure data is delivered (especially for `send_batch`).
+/// 注意：`send_direct` 的语义是"单条消息进入发送缓冲区"，与 rdkafka
+/// BaseProducer.send() 行为一致（不等待 ack，入队即返回）。
+/// 所有实现都必须在发送序列结束后调用 `flush()` 确保送达。
 #[async_trait::async_trait]
 pub trait BenchProducer: Send + Sync + 'static {
     /// Buffer and wait for batch flush. Best for normal throughput.
