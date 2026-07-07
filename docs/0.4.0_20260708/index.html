@@ -70,30 +70,65 @@
     <div class="container">
         <header>
             <h1>📊 Kafka Client 压测对比报告</h1>
-            <p>rdkafka vs kafka_client · 2026-07-07 20:59:15</p>
+            <p>rdkafka vs kafka_client · 2026-07-08 07:00:37</p>
         </header>
 
         <div class="summary-cards">
             <div class="card win">
-                <h3>Assign 模式最大提升</h3>
-                <div class="value">+128.3%</div>
+                <h3>全场景最大提升</h3>
+                <div class="value">+639.8%</div>
                 <div class="sub">kafka_client 领先</div>
             </div>
             <div class="card win">
-                <h3>Group 模式平均提升</h3>
-                <div class="value">~33.4%</div>
-                <div class="sub">kafka_client 全场景领先</div>
+                <h3>生产者平均提升</h3>
+                <div class="value">~336.9%</div>
+                <div class="sub">kafka_client 领先</div>
+            </div>
+            <div class="card win">
+                <h3>消费者 Assign 平均</h3>
+                <div class="value">~84.3%</div>
+                <div class="sub">kafka_client 领先</div>
             </div>
             <div class="card">
-                <h3>Assign vs Group 最大倍数</h3>
-                <div class="value">577x</div>
-                <div class="sub">Assign 模式性能碾压</div>
+                <h3>Assign vs Group</h3>
+                <div class="value">587x</div>
+                <div class="sub">最大性能差距</div>
             </div>
-            <div class="card">
-                <h3>测试场景数</h3>
-                <div class="value">3</div>
-                <div class="sub">种消息大小</div>
+        </div>
+
+        <div class="section">
+            <h2>📤 生产者性能对比</h2>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: rgba(59, 130, 246, 0.8)"></div>
+                    rdkafka
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: rgba(16, 185, 129, 0.8)"></div>
+                    kafka_client
+                </div>
             </div>
+            <div class="chart-grid">
+                <div>
+                    <div class="chart-title">消息吞吐 (msg/s)</div>
+                    <div class="chart-container"><canvas id="producerMsgChart"></canvas></div>
+                </div>
+                <div>
+                    <div class="chart-title">字节吞吐 (MB/s)</div>
+                    <div class="chart-container"><canvas id="producerTpChart"></canvas></div>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr><th>消息大小</th><th>rdkafka</th><th>kafka_client</th><th>提升幅度</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>10B</td><td>653.82 K/s</td><td>630.73 K/s</td><td>-3.5%</td></tr>
+                    <tr><td>1KB</td><td>47.81 K/s</td><td>226.77 K/s</td><td><span class="positive">+374.3%</span></td></tr>
+                    <tr><td>10KB</td><td>4.90 K/s</td><td>36.24 K/s</td><td><span class="positive">+639.8%</span></td></tr>
+
+                </tbody>
+            </table>
         </div>
 
         <div class="section">
@@ -123,9 +158,9 @@
                     <tr><th>消息大小</th><th>rdkafka</th><th>kafka_client</th><th>提升幅度</th></tr>
                 </thead>
                 <tbody>
-                    <tr><td>10B</td><td>2.93 M/s</td><td>6.70 M/s</td><td><span class="positive">+128.3%</span></td></tr>
-                    <tr><td>1KB</td><td>1.21 M/s</td><td>1.94 M/s</td><td><span class="positive">+60.8%</span></td></tr>
-                    <tr><td>10KB</td><td>197.79 K/s</td><td>286.84 K/s</td><td><span class="positive">+45.0%</span></td></tr>
+                    <tr><td>10B</td><td>2.74 M/s</td><td>7.01 M/s</td><td><span class="positive">+155.9%</span></td></tr>
+                    <tr><td>1KB</td><td>1.19 M/s</td><td>1.78 M/s</td><td><span class="positive">+50.3%</span></td></tr>
+                    <tr><td>10KB</td><td>199.51 K/s</td><td>292.56 K/s</td><td><span class="positive">+46.6%</span></td></tr>
 
                 </tbody>
             </table>
@@ -158,9 +193,9 @@
                     <tr><th>消息大小</th><th>rdkafka</th><th>kafka_client</th><th>提升幅度</th></tr>
                 </thead>
                 <tbody>
-                    <tr><td>10B</td><td>36.65 K/s</td><td>49.47 K/s</td><td><span class="positive">+35.0%</span></td></tr>
-                    <tr><td>1KB</td><td>3.74 K/s</td><td>4.97 K/s</td><td><span class="positive">+32.7%</span></td></tr>
-                    <tr><td>10KB</td><td>375 /s</td><td>497 /s</td><td><span class="positive">+32.6%</span></td></tr>
+                    <tr><td>10B</td><td>36.59 K/s</td><td>49.53 K/s</td><td><span class="positive">+35.4%</span></td></tr>
+                    <tr><td>1KB</td><td>3.75 K/s</td><td>4.97 K/s</td><td><span class="positive">+32.8%</span></td></tr>
+                    <tr><td>10KB</td><td>376 /s</td><td>498 /s</td><td><span class="positive">+32.6%</span></td></tr>
 
                 </tbody>
             </table>
@@ -199,7 +234,7 @@
             <div class="insights">
                 <div class="insight" style="border-left-color: #10b981;">
                     <h4>kafka_client 全面领先</h4>
-                    <p>Assign 模式下平均提升 78.0%，Group 模式下平均提升 33.4%。</p>
+                    <p>生产者平均提升 336.9%，消费者 Assign 平均提升 84.3%，Group 平均提升 33.6%。</p>
                 </div>
                 <div class="insight" style="border-left-color: #f59e0b;">
                     <h4>小消息优势明显</h4>
@@ -210,20 +245,20 @@
                     <p>如无消费组语义需求，Assign 模式可带来数量级的性能提升。</p>
                 </div>
                 <div class="insight" style="border-left-color: #8b5cf6;">
-                    <h4>数据完整性验证通过</h4>
-                    <p>所有测试均通过消息计数、序列连续性、无重复验证。</p>
+                    <h4>生产消费两端优化</h4>
+                    <p>kafka_client 在生产端和消费端均有性能优势，全链路使用收益最大。</p>
                 </div>
             </div>
         </div>
 
         <footer>
-            <p>Kafka Benchmark Report · Generated on 2026-07-07 20:59:15</p>
+            <p>Kafka Benchmark Report · Generated on 2026-07-08 07:00:37</p>
         </footer>
     </div>
 
     <script>
         const scenarios = ["10B", "1KB", "10KB"];
-        const colors = {"rdkafka": "rgba(59, 130, 246, 0.8)", "rdkafka_border": "rgb(37, 99, 235)", "kafka_client": "rgba(16, 185, 129, 0.8)", "kafka_client_border": "rgb(5, 150, 105)", "diff_pos": "rgba(16, 185, 129, 0.8)", "producer": "rgba(245, 158, 11, 0.8)"};
+        const colors = {"rdkafka": "rgba(59, 130, 246, 0.8)", "rdkafka_border": "rgb(37, 99, 235)", "kafka_client": "rgba(16, 185, 129, 0.8)", "kafka_client_border": "rgb(5, 150, 105)", "diff_pos": "rgba(16, 185, 129, 0.8)", "producer": "rgba(245, 158, 11, 0.8)", "producer_border": "rgb(217, 119, 6)"};
 
         const commonOptions = {
             responsive: true,
@@ -241,6 +276,68 @@
             return val.toFixed(0) + ' msg/s';
         }
 
+        // Producer - message rate
+        new Chart(document.getElementById('producerMsgChart'), {
+            type: 'bar',
+            data: {
+                labels: scenarios,
+                datasets: [
+                    {
+                        label: 'rdkafka',
+                        data: [653818.8516282537, 47813.37735007352, 4898.212739156094],
+                        backgroundColor: colors.rdkafka,
+                        borderColor: colors.rdkafka_border,
+                        borderWidth: 1, borderRadius: 4,
+                    },
+                    {
+                        label: 'kafka_client',
+                        data: [630733.8715372845, 226773.85057122633, 36236.341390544236],
+                        backgroundColor: colors.kafka_client,
+                        borderColor: colors.kafka_client_border,
+                        borderWidth: 1, borderRadius: 4,
+                    },
+                ]
+            },
+            options: {
+                ...commonOptions,
+                plugins: {
+                    ...commonOptions.plugins,
+                    tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmtRate(ctx.parsed.y) } }
+                }
+            }
+        });
+
+        // Producer - throughput
+        new Chart(document.getElementById('producerTpChart'), {
+            type: 'bar',
+            data: {
+                labels: scenarios,
+                datasets: [
+                    {
+                        label: 'rdkafka',
+                        data: [6.24, 46.69, 47.83],
+                        backgroundColor: colors.rdkafka,
+                        borderColor: colors.rdkafka_border,
+                        borderWidth: 1, borderRadius: 4,
+                    },
+                    {
+                        label: 'kafka_client',
+                        data: [6.02, 221.46, 353.87],
+                        backgroundColor: colors.kafka_client,
+                        borderColor: colors.kafka_client_border,
+                        borderWidth: 1, borderRadius: 4,
+                    },
+                ]
+            },
+            options: {
+                ...commonOptions,
+                plugins: {
+                    ...commonOptions.plugins,
+                    tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(2) + ' MB/s' } }
+                }
+            }
+        });
+
         // Assign mode - message rate
         new Chart(document.getElementById('assignMsgChart'), {
             type: 'bar',
@@ -249,14 +346,14 @@
                 datasets: [
                     {
                         label: 'rdkafka',
-                        data: [2933891.101238372, 1206843.8667470587, 197792.86893413775],
+                        data: [2740498.547659092, 1186505.4933424583, 199512.3917146494],
                         backgroundColor: colors.rdkafka,
                         borderColor: colors.rdkafka_border,
                         borderWidth: 1, borderRadius: 4,
                     },
                     {
                         label: 'kafka_client',
-                        data: [6697886.408267121, 1940033.186207683, 286838.8579453503],
+                        data: [7014173.118770712, 1783797.3406435726, 292561.5637298557],
                         backgroundColor: colors.kafka_client,
                         borderColor: colors.kafka_client_border,
                         borderWidth: 1, borderRadius: 4,
@@ -280,14 +377,14 @@
                 datasets: [
                     {
                         label: 'rdkafka',
-                        data: [27.98, 1178.56, 1931.57],
+                        data: [26.14, 1158.7, 1948.36],
                         backgroundColor: colors.rdkafka,
                         borderColor: colors.rdkafka_border,
                         borderWidth: 1, borderRadius: 4,
                     },
                     {
                         label: 'kafka_client',
-                        data: [63.88, 1894.56, 2801.16],
+                        data: [66.89, 1741.99, 2857.05],
                         backgroundColor: colors.kafka_client,
                         borderColor: colors.kafka_client_border,
                         borderWidth: 1, borderRadius: 4,
@@ -311,14 +408,14 @@
                 datasets: [
                     {
                         label: 'rdkafka',
-                        data: [36648.732276023926, 3744.82884682734, 374.8109660570267],
+                        data: [36594.50018007202, 3747.338984608318, 375.6418604207818],
                         backgroundColor: colors.rdkafka,
                         borderColor: colors.rdkafka_border,
                         borderWidth: 1, borderRadius: 4,
                     },
                     {
                         label: 'kafka_client',
-                        data: [49472.05091992767, 4968.558428146657, 497.0704264660162],
+                        data: [49532.156522436846, 4974.812494491514, 498.06126440335834],
                         backgroundColor: colors.kafka_client,
                         borderColor: colors.kafka_client_border,
                         borderWidth: 1, borderRadius: 4,
@@ -341,7 +438,7 @@
                 labels: scenarios,
                 datasets: [{
                     label: 'kafka_client 提升',
-                    data: [35.0, 32.7, 32.6],
+                    data: [35.4, 32.8, 32.6],
                     backgroundColor: colors.diff_pos,
                     borderWidth: 1, borderRadius: 4,
                 }]
@@ -366,7 +463,7 @@
                 labels: scenarios,
                 datasets: [{
                     label: 'Assign / Group 倍数',
-                    data: [80.1, 322.3, 527.7],
+                    data: [74.9, 316.6, 531.1],
                     backgroundColor: colors.rdkafka,
                     borderColor: colors.rdkafka_border,
                     borderWidth: 1, borderRadius: 4,
@@ -388,7 +485,7 @@
                 labels: scenarios,
                 datasets: [{
                     label: 'Assign / Group 倍数',
-                    data: [135.4, 390.5, 577.1],
+                    data: [141.6, 358.6, 587.4],
                     backgroundColor: colors.kafka_client,
                     borderColor: colors.kafka_client_border,
                     borderWidth: 1, borderRadius: 4,

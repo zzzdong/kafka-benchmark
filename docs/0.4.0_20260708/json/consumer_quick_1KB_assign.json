@@ -1,32 +1,32 @@
 {
-  "timestamp": "2026-07-07T12:58:56Z",
+  "timestamp": "2026-07-07T22:59:28Z",
   "config_file": "",
   "comparisons": [
     {
-      "scenario": "benchmark_quick_10KB",
+      "scenario": "benchmark_quick_1KB",
       "role": "consumer",
       "client_a": {
         "client": "rdkafka",
         "role": "consumer",
-        "scenario": "benchmark_quick_10KB",
+        "scenario": "benchmark_quick_1KB",
         "runs": [
           {
             "client": "rdkafka",
             "role": "consumer",
-            "scenario": "benchmark_quick_10KB",
-            "duration_secs": 0.005055794,
-            "total_messages": 1000,
+            "scenario": "benchmark_quick_1KB",
+            "duration_secs": 0.008428111,
+            "total_messages": 10000,
             "total_bytes": 10240000,
             "failures": 0,
-            "message_rate": 197792.86893413775,
-            "throughput": 2025398977.8855705,
+            "message_rate": 1186505.4933424583,
+            "throughput": 1214981625.1826773,
             "avg_latency_ms": null,
             "p50_latency_ms": null,
             "p99_latency_ms": null,
             "max_latency_ms": null,
             "verification": {
-              "expected_messages": 1000,
-              "received_messages": 1000,
+              "expected_messages": 10000,
+              "received_messages": 10000,
               "missing_count": 0,
               "duplicate_count": 0,
               "out_of_order_count": 0,
@@ -35,15 +35,15 @@
             }
           }
         ],
-        "avg_message_rate": 197792.86893413775,
-        "avg_throughput": 2025398977.8855705,
-        "min_message_rate": 197792.86893413775,
-        "max_message_rate": 197792.86893413775,
+        "avg_message_rate": 1186505.4933424583,
+        "avg_throughput": 1214981625.1826773,
+        "min_message_rate": 1186505.4933424583,
+        "max_message_rate": 1186505.4933424583,
         "stddev_message_rate": 0.0,
         "total_failures": 0,
         "verification": {
-          "expected_messages": 1000,
-          "received_messages": 1000,
+          "expected_messages": 10000,
+          "received_messages": 10000,
           "missing_count": 0,
           "duplicate_count": 0,
           "out_of_order_count": 0,
@@ -54,25 +54,25 @@
       "client_b": {
         "client": "kafka_client",
         "role": "consumer",
-        "scenario": "benchmark_quick_10KB",
+        "scenario": "benchmark_quick_1KB",
         "runs": [
           {
             "client": "kafka_client",
             "role": "consumer",
-            "scenario": "benchmark_quick_10KB",
-            "duration_secs": 0.003486278,
-            "total_messages": 1000,
+            "scenario": "benchmark_quick_1KB",
+            "duration_secs": 0.005606018,
+            "total_messages": 10000,
             "total_bytes": 10240000,
             "failures": 0,
-            "message_rate": 286838.8579453503,
-            "throughput": 2937229905.360387,
+            "message_rate": 1783797.3406435726,
+            "throughput": 1826608476.8190184,
             "avg_latency_ms": null,
             "p50_latency_ms": null,
             "p99_latency_ms": null,
             "max_latency_ms": null,
             "verification": {
-              "expected_messages": 1000,
-              "received_messages": 1000,
+              "expected_messages": 10000,
+              "received_messages": 10000,
               "missing_count": 0,
               "duplicate_count": 0,
               "out_of_order_count": 0,
@@ -81,15 +81,15 @@
             }
           }
         ],
-        "avg_message_rate": 286838.8579453503,
-        "avg_throughput": 2937229905.360387,
-        "min_message_rate": 286838.8579453503,
-        "max_message_rate": 286838.8579453503,
+        "avg_message_rate": 1783797.3406435726,
+        "avg_throughput": 1826608476.8190184,
+        "min_message_rate": 1783797.3406435726,
+        "max_message_rate": 1783797.3406435726,
         "stddev_message_rate": 0.0,
         "total_failures": 0,
         "verification": {
-          "expected_messages": 1000,
-          "received_messages": 1000,
+          "expected_messages": 10000,
+          "received_messages": 10000,
           "missing_count": 0,
           "duplicate_count": 0,
           "out_of_order_count": 0,
@@ -97,8 +97,8 @@
           "all_match": true
         }
       },
-      "rate_diff_pct": 45.019817696695426,
-      "throughput_diff_pct": 45.019817696695426,
+      "rate_diff_pct": 50.340419884488426,
+      "throughput_diff_pct": 50.340419884488426,
       "winner": "kafka_client"
     }
   ]

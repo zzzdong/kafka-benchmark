@@ -1,0 +1,314 @@
+[
+  {
+    "scenario": "benchmark_quick_10B",
+    "role": "producer",
+    "rdkafka": {
+      "avg_message_rate": 653818.8516282537,
+      "avg_throughput": 6538188.516282538,
+      "min_message_rate": 653818.8516282537,
+      "max_message_rate": 653818.8516282537,
+      "stddev_message_rate": 0.0,
+      "verification": null
+    },
+    "kafka_client": {
+      "avg_message_rate": 630733.8715372845,
+      "avg_throughput": 6307338.715372845,
+      "min_message_rate": 630733.8715372845,
+      "max_message_rate": 630733.8715372845,
+      "stddev_message_rate": 0.0,
+      "verification": null
+    },
+    "rate_diff_pct": -3.5307914468172643,
+    "throughput_diff_pct": -3.530791446817278,
+    "winner": "rdkafka",
+    "mode": "producer"
+  },
+  {
+    "scenario": "benchmark_quick_10B",
+    "role": "consumer",
+    "rdkafka": {
+      "avg_message_rate": 2740498.547659092,
+      "avg_throughput": 27404985.47659092,
+      "min_message_rate": 2740498.547659092,
+      "max_message_rate": 2740498.547659092,
+      "stddev_message_rate": 0.0,
+      "verification": null
+    },
+    "kafka_client": {
+      "avg_message_rate": 7014173.118770712,
+      "avg_throughput": 70141731.18770713,
+      "min_message_rate": 7014173.118770712,
+      "max_message_rate": 7014173.118770712,
+      "stddev_message_rate": 0.0,
+      "verification": null
+    },
+    "rate_diff_pct": 155.94515000791193,
+    "throughput_diff_pct": 155.945150007912,
+    "winner": "kafka_client",
+    "mode": "assign"
+  },
+  {
+    "scenario": "benchmark_quick_10B",
+    "role": "consumer",
+    "rdkafka": {
+      "avg_message_rate": 36594.50018007202,
+      "avg_throughput": 365945.00180072023,
+      "min_message_rate": 36594.50018007202,
+      "max_message_rate": 36594.50018007202,
+      "stddev_message_rate": 0.0,
+      "verification": null
+    },
+    "kafka_client": {
+      "avg_message_rate": 49532.156522436846,
+      "avg_throughput": 495321.5652243685,
+      "min_message_rate": 49532.156522436846,
+      "max_message_rate": 49532.156522436846,
+      "stddev_message_rate": 0.0,
+      "verification": null
+    },
+    "rate_diff_pct": 35.35410042138022,
+    "throughput_diff_pct": 35.35410042138021,
+    "winner": "kafka_client",
+    "mode": "group"
+  },
+  {
+    "scenario": "benchmark_quick_1KB",
+    "role": "producer",
+    "rdkafka": {
+      "avg_message_rate": 47813.37735007352,
+      "avg_throughput": 48960898.40647528,
+      "min_message_rate": 47813.37735007352,
+      "max_message_rate": 47813.37735007352,
+      "stddev_message_rate": 0.0,
+      "verification": {
+        "expected_messages": 10000,
+        "received_messages": 10000,
+        "missing_count": 0,
+        "duplicate_count": 0,
+        "out_of_order_count": 0,
+        "payload_corrupt_count": 0,
+        "all_match": true
+      }
+    },
+    "kafka_client": {
+      "avg_message_rate": 226773.85057122633,
+      "avg_throughput": 232216422.98493576,
+      "min_message_rate": 226773.85057122633,
+      "max_message_rate": 226773.85057122633,
+      "stddev_message_rate": 0.0,
+      "verification": {
+        "expected_messages": 10000,
+        "received_messages": 10000,
+        "missing_count": 0,
+        "duplicate_count": 0,
+        "out_of_order_count": 0,
+        "payload_corrupt_count": 0,
+        "all_match": true
+      }
+    },
+    "rate_diff_pct": 374.2895464398263,
+    "throughput_diff_pct": 374.2895464398263,
+    "winner": "kafka_client",
+    "mode": "producer"
+  },
+  {
+    "scenario": "benchmark_quick_1KB",
+    "role": "consumer",
+    "rdkafka": {
+      "avg_message_rate": 1186505.4933424583,
+      "avg_throughput": 1214981625.1826773,
+      "min_message_rate": 1186505.4933424583,
+      "max_message_rate": 1186505.4933424583,
+      "stddev_message_rate": 0.0,
+      "verification": {
+        "expected_messages": 10000,
+        "received_messages": 10000,
+        "missing_count": 0,
+        "duplicate_count": 0,
+        "out_of_order_count": 0,
+        "payload_corrupt_count": 0,
+        "all_match": true
+      }
+    },
+    "kafka_client": {
+      "avg_message_rate": 1783797.3406435726,
+      "avg_throughput": 1826608476.8190184,
+      "min_message_rate": 1783797.3406435726,
+      "max_message_rate": 1783797.3406435726,
+      "stddev_message_rate": 0.0,
+      "verification": {
+        "expected_messages": 10000,
+        "received_messages": 10000,
+        "missing_count": 0,
+        "duplicate_count": 0,
+        "out_of_order_count": 0,
+        "payload_corrupt_count": 0,
+        "all_match": true
+      }
+    },
+    "rate_diff_pct": 50.340419884488426,
+    "throughput_diff_pct": 50.340419884488426,
+    "winner": "kafka_client",
+    "mode": "assign"
+  },
+  {
+    "scenario": "benchmark_quick_1KB",
+    "role": "consumer",
+    "rdkafka": {
+      "avg_message_rate": 3747.338984608318,
+      "avg_throughput": 3837275.1202389174,
+      "min_message_rate": 3747.338984608318,
+      "max_message_rate": 3747.338984608318,
+      "stddev_message_rate": 0.0,
+      "verification": {
+        "expected_messages": 10000,
+        "received_messages": 10000,
+        "missing_count": 0,
+        "duplicate_count": 0,
+        "out_of_order_count": 0,
+        "payload_corrupt_count": 0,
+        "all_match": true
+      }
+    },
+    "kafka_client": {
+      "avg_message_rate": 4974.812494491514,
+      "avg_throughput": 5094207.994359311,
+      "min_message_rate": 4974.812494491514,
+      "max_message_rate": 4974.812494491514,
+      "stddev_message_rate": 0.0,
+      "verification": {
+        "expected_messages": 10000,
+        "received_messages": 10000,
+        "missing_count": 0,
+        "duplicate_count": 0,
+        "out_of_order_count": 0,
+        "payload_corrupt_count": 0,
+        "all_match": true
+      }
+    },
+    "rate_diff_pct": 32.75587063046274,
+    "throughput_diff_pct": 32.75587063046274,
+    "winner": "kafka_client",
+    "mode": "group"
+  },
+  {
+    "scenario": "benchmark_quick_10KB",
+    "role": "producer",
+    "rdkafka": {
+      "avg_message_rate": 4898.212739156094,
+      "avg_throughput": 50157698.448958404,
+      "min_message_rate": 4898.212739156094,
+      "max_message_rate": 4898.212739156094,
+      "stddev_message_rate": 0.0,
+      "verification": {
+        "expected_messages": 1000,
+        "received_messages": 1000,
+        "missing_count": 0,
+        "duplicate_count": 0,
+        "out_of_order_count": 0,
+        "payload_corrupt_count": 0,
+        "all_match": true
+      }
+    },
+    "kafka_client": {
+      "avg_message_rate": 36236.341390544236,
+      "avg_throughput": 371060135.83917296,
+      "min_message_rate": 36236.341390544236,
+      "max_message_rate": 36236.341390544236,
+      "stddev_message_rate": 0.0,
+      "verification": {
+        "expected_messages": 1000,
+        "received_messages": 1000,
+        "missing_count": 0,
+        "duplicate_count": 0,
+        "out_of_order_count": 0,
+        "payload_corrupt_count": 0,
+        "all_match": true
+      }
+    },
+    "rate_diff_pct": 639.7870064089406,
+    "throughput_diff_pct": 639.7870064089406,
+    "winner": "kafka_client",
+    "mode": "producer"
+  },
+  {
+    "scenario": "benchmark_quick_10KB",
+    "role": "consumer",
+    "rdkafka": {
+      "avg_message_rate": 199512.3917146494,
+      "avg_throughput": 2043006891.1580098,
+      "min_message_rate": 199512.3917146494,
+      "max_message_rate": 199512.3917146494,
+      "stddev_message_rate": 0.0,
+      "verification": {
+        "expected_messages": 1000,
+        "received_messages": 1000,
+        "missing_count": 0,
+        "duplicate_count": 0,
+        "out_of_order_count": 0,
+        "payload_corrupt_count": 0,
+        "all_match": true
+      }
+    },
+    "kafka_client": {
+      "avg_message_rate": 292561.5637298557,
+      "avg_throughput": 2995830412.593722,
+      "min_message_rate": 292561.5637298557,
+      "max_message_rate": 292561.5637298557,
+      "stddev_message_rate": 0.0,
+      "verification": {
+        "expected_messages": 1000,
+        "received_messages": 1000,
+        "missing_count": 0,
+        "duplicate_count": 0,
+        "out_of_order_count": 0,
+        "payload_corrupt_count": 0,
+        "all_match": true
+      }
+    },
+    "rate_diff_pct": 46.63829209580574,
+    "throughput_diff_pct": 46.63829209580571,
+    "winner": "kafka_client",
+    "mode": "assign"
+  },
+  {
+    "scenario": "benchmark_quick_10KB",
+    "role": "consumer",
+    "rdkafka": {
+      "avg_message_rate": 375.6418604207818,
+      "avg_throughput": 3846572.650708806,
+      "min_message_rate": 375.6418604207818,
+      "max_message_rate": 375.6418604207818,
+      "stddev_message_rate": 0.0,
+      "verification": {
+        "expected_messages": 1000,
+        "received_messages": 1000,
+        "missing_count": 0,
+        "duplicate_count": 0,
+        "out_of_order_count": 0,
+        "payload_corrupt_count": 0,
+        "all_match": true
+      }
+    },
+    "kafka_client": {
+      "avg_message_rate": 498.06126440335834,
+      "avg_throughput": 5100147.347490389,
+      "min_message_rate": 498.06126440335834,
+      "max_message_rate": 498.06126440335834,
+      "stddev_message_rate": 0.0,
+      "verification": {
+        "expected_messages": 1000,
+        "received_messages": 1000,
+        "missing_count": 0,
+        "duplicate_count": 0,
+        "out_of_order_count": 0,
+        "payload_corrupt_count": 0,
+        "all_match": true
+      }
+    },
+    "rate_diff_pct": 32.58939348384822,
+    "throughput_diff_pct": 32.58939348384822,
+    "winner": "kafka_client",
+    "mode": "group"
+  }
+]

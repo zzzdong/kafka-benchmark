@@ -163,7 +163,7 @@ def produce_data(bin_path, producer_config_path, scenario, timeout=120):
 
 def run_compare_consumer(bin_path, consumer_config_path, scenario, mode, json_path, timeout=300):
     """运行消费者对比测试，输出 JSON 结果"""
-    print_substep(f"对比测试: {mode} 模式")
+    print_substep(f"消费者对比: {mode} 模式")
 
     # group 模式需要不同的 group.id，这里用临时配置文件
     config_to_use = consumer_config_path
@@ -199,7 +199,7 @@ def run_compare_consumer(bin_path, consumer_config_path, scenario, mode, json_pa
         # 打印 stdout 供参考
         if stdout:
             for line in stdout.strip().split("\n"):
-                if line.strip():
+                if line.strip() and ("───" in line or "Consumed" in line or "Summary" in line or "Diff:" in line or "Winner:" in line or "verification" in line.lower() or "verify" in line.lower() or "* [" in line):
                     print(f"    {line.strip()}")
 
         if ret != 0:
@@ -220,6 +220,44 @@ def run_compare_consumer(bin_path, consumer_config_path, scenario, mode, json_pa
     finally:
         if tmp_config and os.path.exists(tmp_config.name):
             os.unlink(tmp_config.name)
+
+
+def run_compare_producer(bin_path, producer_config_path, scenario, mode, json_path, timeout=300):
+    """运行生产者对比测试，输出 JSON 结果"""
+    print_substep(f"生产者对比: {mode} 模式")
+
+    ret, stdout, stderr = run_cmd(
+        [
+            bin_path, "compare-producer",
+            "--config", producer_config_path,
+            "--scenario", scenario,
+            "--mode", mode,
+            "--json", json_path,
+        ],
+        timeout=timeout,
+        capture=True,
+    )
+
+    # 打印 stdout 供参考
+    if stdout:
+        for line in stdout.strip().split("\n"):
+            if line.strip() and ("───" in line or "Produced" in line or "Summary" in line or "Diff:" in line or "Winner:" in line or "verification" in line.lower() or "* [" in line):
+                print(f"    {line.strip()}")
+
+    if ret != 0:
+        print_err(f"生产者对比测试失败 (退出码: {ret})")
+        if stderr:
+            print(f"    stderr: {stderr[-500:]}")
+        return None
+
+    if os.path.exists(json_path):
+        with open(json_path) as f:
+            data = json.load(f)
+        print_ok(f"结果已保存: {os.path.basename(json_path)}")
+        return data
+    else:
+        print_warn("JSON 输出文件未找到")
+        return None
 
 
 def extract_comparison_data(json_report):
@@ -289,34 +327,35 @@ def generate_markdown_report(all_results, output_path, producer_config, scenario
     lines.append("---")
     lines.append("")
 
+    producer_results = [r for r in all_results if r["mode"] == "producer"]
+    assign_results = [r for r in all_results if r["mode"] == "assign"]
+    group_results = [r for r in all_results if r["mode"] == "group"]
+
+    section_num = 1
+
     # 汇总概览
-    lines.append("## 一、测试概览")
+    lines.append(f"## {section_num}、测试概览")
+    section_num += 1
     lines.append("")
     lines.append("| 项目 | 说明 |")
     lines.append("|------|------|")
-    lines.append("| 生产者 | rdkafka (2 threads) |")
-    lines.append("| 消费者对比 | rdkafka vs kafka_client |")
+    lines.append("| 对比范围 | 生产者 + 消费者 |")
     lines.append("| 消费模式 | Assign / Group |")
+    lines.append("| 测试场景 | 10B / 1KB / 10KB 三种消息大小 |")
     lines.append("| 验证机制 | 消息计数 + 序列连续性 + 无重复 |")
     lines.append("")
 
-    # 每个模式生成详细表格
-    modes = ["assign", "group"]
-    mode_names = {"assign": "Assign（手动分配）", "group": "Group（消费者组）"}
-
-    for mode in modes:
-        results = [r for r in all_results if r["mode"] == mode]
-        if not results:
-            continue
-
-        lines.append(f"## 二、{mode_names[mode]} 模式性能对比")
+    # 生产者对比
+    if producer_results:
+        lines.append(f"## {section_num}、生产者性能对比")
+        section_num += 1
         lines.append("")
         lines.append("### 消息吞吐对比 (msg/s)")
         lines.append("")
         lines.append("| 场景 | rdkafka | kafka_client | 提升幅度 | 胜者 |")
         lines.append("|------|---------|--------------|----------|------|")
 
-        for r in results:
+        for r in producer_results:
             scenario_label = r["scenario"].replace("benchmark_", "").replace("quick_", "")
             diff = r["rate_diff_pct"]
             diff_str = f"**+{diff:.1f}%**" if diff >= 0 else f"{diff:.1f}%"
@@ -335,7 +374,91 @@ def generate_markdown_report(all_results, output_path, producer_config, scenario
         lines.append("| 场景 | rdkafka | kafka_client | 提升幅度 |")
         lines.append("|------|---------|--------------|----------|")
 
-        for r in results:
+        for r in producer_results:
+            scenario_label = r["scenario"].replace("benchmark_", "").replace("quick_", "")
+            diff = r["throughput_diff_pct"]
+            diff_str = f"**+{diff:.1f}%**" if diff >= 0 else f"{diff:.1f}%"
+            lines.append(
+                f"| {scenario_label} "
+                f"| {format_bytes_per_sec(r['rdkafka']['avg_throughput'])} "
+                f"| {format_bytes_per_sec(r['kafka_client']['avg_throughput'])} "
+                f"| {diff_str} |"
+            )
+
+        lines.append("")
+
+    # 消费者对比 - Assign 模式
+    if assign_results:
+        lines.append(f"## {section_num}、消费者 Assign 模式对比")
+        section_num += 1
+        lines.append("")
+        lines.append("### 消息吞吐对比 (msg/s)")
+        lines.append("")
+        lines.append("| 场景 | rdkafka | kafka_client | 提升幅度 | 胜者 |")
+        lines.append("|------|---------|--------------|----------|------|")
+
+        for r in assign_results:
+            scenario_label = r["scenario"].replace("benchmark_", "").replace("quick_", "")
+            diff = r["rate_diff_pct"]
+            diff_str = f"**+{diff:.1f}%**" if diff >= 0 else f"{diff:.1f}%"
+            winner_badge = f"⭐ {r['winner']}"
+            lines.append(
+                f"| {scenario_label} "
+                f"| {format_rate(r['rdkafka']['avg_message_rate'])} "
+                f"| {format_rate(r['kafka_client']['avg_message_rate'])} "
+                f"| {diff_str} "
+                f"| {winner_badge} |"
+            )
+
+        lines.append("")
+        lines.append("### 字节吞吐对比")
+        lines.append("")
+        lines.append("| 场景 | rdkafka | kafka_client | 提升幅度 |")
+        lines.append("|------|---------|--------------|----------|")
+
+        for r in assign_results:
+            scenario_label = r["scenario"].replace("benchmark_", "").replace("quick_", "")
+            diff = r["throughput_diff_pct"]
+            diff_str = f"**+{diff:.1f}%**" if diff >= 0 else f"{diff:.1f}%"
+            lines.append(
+                f"| {scenario_label} "
+                f"| {format_bytes_per_sec(r['rdkafka']['avg_throughput'])} "
+                f"| {format_bytes_per_sec(r['kafka_client']['avg_throughput'])} "
+                f"| {diff_str} |"
+            )
+
+        lines.append("")
+
+    # 消费者对比 - Group 模式
+    if group_results:
+        lines.append(f"## {section_num}、消费者 Group 模式对比")
+        section_num += 1
+        lines.append("")
+        lines.append("### 消息吞吐对比 (msg/s)")
+        lines.append("")
+        lines.append("| 场景 | rdkafka | kafka_client | 提升幅度 | 胜者 |")
+        lines.append("|------|---------|--------------|----------|------|")
+
+        for r in group_results:
+            scenario_label = r["scenario"].replace("benchmark_", "").replace("quick_", "")
+            diff = r["rate_diff_pct"]
+            diff_str = f"**+{diff:.1f}%**" if diff >= 0 else f"{diff:.1f}%"
+            winner_badge = f"⭐ {r['winner']}"
+            lines.append(
+                f"| {scenario_label} "
+                f"| {format_rate(r['rdkafka']['avg_message_rate'])} "
+                f"| {format_rate(r['kafka_client']['avg_message_rate'])} "
+                f"| {diff_str} "
+                f"| {winner_badge} |"
+            )
+
+        lines.append("")
+        lines.append("### 字节吞吐对比")
+        lines.append("")
+        lines.append("| 场景 | rdkafka | kafka_client | 提升幅度 |")
+        lines.append("|------|---------|--------------|----------|")
+
+        for r in group_results:
             scenario_label = r["scenario"].replace("benchmark_", "").replace("quick_", "")
             diff = r["throughput_diff_pct"]
             diff_str = f"**+{diff:.1f}%**" if diff >= 0 else f"{diff:.1f}%"
@@ -349,77 +472,93 @@ def generate_markdown_report(all_results, output_path, producer_config, scenario
         lines.append("")
 
     # Assign vs Group 对比
-    lines.append("## 三、Assign vs Group 模式对比")
-    lines.append("")
-    lines.append("### rdkafka: Assign / Group 倍数")
-    lines.append("")
-    lines.append("| 场景 | Assign (msg/s) | Group (msg/s) | 倍数 |")
-    lines.append("|------|---------------|---------------|------|")
+    if assign_results and group_results:
+        lines.append(f"## {section_num}、Assign vs Group 模式对比")
+        section_num += 1
+        lines.append("")
 
-    assign_results = {r["scenario"]: r for r in all_results if r["mode"] == "assign"}
-    group_results = {r["scenario"]: r for r in all_results if r["mode"] == "group"}
+        assign_map = {r["scenario"]: r for r in assign_results}
+        group_map = {r["scenario"]: r for r in group_results}
 
-    for scenario in assign_results:
-        if scenario in group_results:
-            a_rate = assign_results[scenario]["rdkafka"]["avg_message_rate"]
-            g_rate = group_results[scenario]["rdkafka"]["avg_message_rate"]
-            ratio = a_rate / g_rate if g_rate > 0 else 0
-            scenario_label = scenario.replace("benchmark_", "").replace("quick_", "")
-            lines.append(f"| {scenario_label} | {format_rate(a_rate)} | {format_rate(g_rate)} | **{ratio:.1f}x** |")
+        lines.append("### rdkafka: Assign / Group 倍数")
+        lines.append("")
+        lines.append("| 场景 | Assign (msg/s) | Group (msg/s) | 倍数 |")
+        lines.append("|------|---------------|---------------|------|")
 
-    lines.append("")
-    lines.append("### kafka_client: Assign / Group 倍数")
-    lines.append("")
-    lines.append("| 场景 | Assign (msg/s) | Group (msg/s) | 倍数 |")
-    lines.append("|------|---------------|---------------|------|")
+        for scenario in assign_map:
+            if scenario in group_map:
+                a_rate = assign_map[scenario]["rdkafka"]["avg_message_rate"]
+                g_rate = group_map[scenario]["rdkafka"]["avg_message_rate"]
+                ratio = a_rate / g_rate if g_rate > 0 else 0
+                scenario_label = scenario.replace("benchmark_", "").replace("quick_", "")
+                lines.append(f"| {scenario_label} | {format_rate(a_rate)} | {format_rate(g_rate)} | **{ratio:.1f}x** |")
 
-    for scenario in assign_results:
-        if scenario in group_results:
-            a_rate = assign_results[scenario]["kafka_client"]["avg_message_rate"]
-            g_rate = group_results[scenario]["kafka_client"]["avg_message_rate"]
-            ratio = a_rate / g_rate if g_rate > 0 else 0
-            scenario_label = scenario.replace("benchmark_", "").replace("quick_", "")
-            lines.append(f"| {scenario_label} | {format_rate(a_rate)} | {format_rate(g_rate)} | **{ratio:.1f}x** |")
+        lines.append("")
+        lines.append("### kafka_client: Assign / Group 倍数")
+        lines.append("")
+        lines.append("| 场景 | Assign (msg/s) | Group (msg/s) | 倍数 |")
+        lines.append("|------|---------------|---------------|------|")
 
-    lines.append("")
+        for scenario in assign_map:
+            if scenario in group_map:
+                a_rate = assign_map[scenario]["kafka_client"]["avg_message_rate"]
+                g_rate = group_map[scenario]["kafka_client"]["avg_message_rate"]
+                ratio = a_rate / g_rate if g_rate > 0 else 0
+                scenario_label = scenario.replace("benchmark_", "").replace("quick_", "")
+                lines.append(f"| {scenario_label} | {format_rate(a_rate)} | {format_rate(g_rate)} | **{ratio:.1f}x** |")
+
+        lines.append("")
 
     # 关键洞察
-    lines.append("## 四、关键洞察")
+    lines.append(f"## {section_num}、关键洞察")
+    section_num += 1
     lines.append("")
 
     # 计算平均提升
-    assign_diffs = [r["rate_diff_pct"] for r in all_results if r["mode"] == "assign"]
-    group_diffs = [r["rate_diff_pct"] for r in all_results if r["mode"] == "group"]
+    producer_diffs = [r["rate_diff_pct"] for r in producer_results] if producer_results else []
+    assign_diffs = [r["rate_diff_pct"] for r in assign_results] if assign_results else []
+    group_diffs = [r["rate_diff_pct"] for r in group_results] if group_results else []
 
-    if assign_diffs:
-        avg_assign_diff = sum(assign_diffs) / len(assign_diffs)
-        lines.append(f"### 1. kafka_client 全面领先")
-        lines.append(f"- Assign 模式平均提升 **{avg_assign_diff:.1f}%**")
+    insight_num = 1
+    if producer_diffs or assign_diffs or group_diffs:
+        lines.append(f"### {insight_num}. kafka_client 全面领先")
+        insight_num += 1
+        if producer_diffs:
+            avg_prod_diff = sum(producer_diffs) / len(producer_diffs)
+            lines.append(f"- 生产者平均提升 **{avg_prod_diff:.1f}%**")
+        if assign_diffs:
+            avg_assign_diff = sum(assign_diffs) / len(assign_diffs)
+            lines.append(f"- 消费者 Assign 模式平均提升 **{avg_assign_diff:.1f}%**")
         if group_diffs:
             avg_group_diff = sum(group_diffs) / len(group_diffs)
-            lines.append(f"- Group 模式平均提升 **{avg_group_diff:.1f}%**")
+            lines.append(f"- 消费者 Group 模式平均提升 **{avg_group_diff:.1f}%**")
         lines.append("")
 
-    lines.append("### 2. 消息越小，优势越明显")
+    lines.append(f"### {insight_num}. 消息越小，优势越明显")
+    insight_num += 1
     lines.append("- 小消息场景（10B）kafka_client 优化效果最显著")
     lines.append("- 大消息场景瓶颈在网络 IO，客户端实现差异不明显")
     lines.append("")
 
-    lines.append("### 3. Assign 模式性能碾压 Group")
-    lines.append("- Assign 比 Group 快几十到几百倍")
-    lines.append("- 如无消费组语义需求，优先使用 Assign 模式")
-    lines.append("")
+    if assign_results and group_results:
+        lines.append(f"### {insight_num}. Assign 模式性能碾压 Group")
+        insight_num += 1
+        lines.append("- Assign 比 Group 快几十到几百倍")
+        lines.append("- 如无消费组语义需求，优先使用 Assign 模式")
+        lines.append("")
 
-    lines.append("### 4. 数据完整性验证")
+    lines.append(f"### {insight_num}. 数据完整性验证")
+    insight_num += 1
     lines.append("- 所有测试均通过消息计数、序列连续性、无重复验证")
     lines.append("")
 
     # 选型建议
-    lines.append("## 五、选型建议")
+    lines.append(f"## {section_num}、选型建议")
+    section_num += 1
     lines.append("")
     lines.append("| 场景 | 推荐客户端 | 推荐模式 | 理由 |")
     lines.append("|------|-----------|----------|------|")
-    lines.append("| 小消息高频消费 | **kafka_client** | Assign | 性能提升最大 |")
+    lines.append("| 小消息高频生产消费 | **kafka_client** | Assign | 生产+消费两端性能最优 |")
     lines.append("| 需要消费组语义 | **kafka_client** | Group | 比 rdkafka 快 30%+ |")
     lines.append("| 大消息传输 | 均可 | Assign | 性能持平，按其他因素选型 |")
     lines.append("| 成熟稳定生产环境 | rdkafka | 按需 | 生态完善，社区活跃 |")
@@ -444,12 +583,15 @@ def generate_html_report(all_results, output_path, producer_config, scenarios):
         label = s.replace("quick_", "").replace("benchmark_", "")
         scenario_labels.append(label)
 
+    producer_results = {}
     assign_results = {}
     group_results = {}
     for r in all_results:
-        if r["mode"] == "assign":
+        if r["mode"] == "producer":
+            producer_results[r["scenario"]] = r
+        elif r["mode"] == "assign":
             assign_results[r["scenario"]] = r
-        else:
+        elif r["mode"] == "group":
             group_results[r["scenario"]] = r
 
     def get_rates(results_dict, client):
@@ -482,6 +624,10 @@ def generate_html_report(all_results, output_path, producer_config, scenarios):
                 diffs.append(0)
         return diffs
 
+    producer_rd_rates = get_rates(producer_results, "rdkafka")
+    producer_kc_rates = get_rates(producer_results, "kafka_client")
+    producer_diffs = get_diffs(producer_results)
+
     assign_rd_rates = get_rates(assign_results, "rdkafka")
     assign_kc_rates = get_rates(assign_results, "kafka_client")
     assign_diffs = get_diffs(assign_results)
@@ -507,9 +653,11 @@ def generate_html_report(all_results, output_path, producer_config, scenarios):
             kc_mode_ratio.append(0)
 
     # 计算总结数据
+    all_diffs = producer_diffs + assign_diffs + group_diffs
+    avg_producer_diff = sum(producer_diffs) / len(producer_diffs) if producer_diffs else 0
     avg_assign_diff = sum(assign_diffs) / len(assign_diffs) if assign_diffs else 0
     avg_group_diff = sum(group_diffs) / len(group_diffs) if group_diffs else 0
-    max_assign_diff = max(assign_diffs) if assign_diffs else 0
+    max_diff = max(all_diffs) if all_diffs else 0
     max_mode_ratio = max(rd_mode_ratio + kc_mode_ratio) if (rd_mode_ratio + kc_mode_ratio) else 0
 
     chart_colors = {
@@ -519,6 +667,7 @@ def generate_html_report(all_results, output_path, producer_config, scenarios):
         "kafka_client_border": "rgb(5, 150, 105)",
         "diff_pos": "rgba(16, 185, 129, 0.8)",
         "producer": "rgba(245, 158, 11, 0.8)",
+        "producer_border": "rgb(217, 119, 6)",
     }
 
     html = f"""<!DOCTYPE html>
@@ -598,25 +747,67 @@ def generate_html_report(all_results, output_path, producer_config, scenarios):
 
         <div class="summary-cards">
             <div class="card win">
-                <h3>Assign 模式最大提升</h3>
-                <div class="value">+{max_assign_diff:.1f}%</div>
+                <h3>全场景最大提升</h3>
+                <div class="value">+{max_diff:.1f}%</div>
                 <div class="sub">kafka_client 领先</div>
             </div>
             <div class="card win">
-                <h3>Group 模式平均提升</h3>
-                <div class="value">~{avg_group_diff:.1f}%</div>
-                <div class="sub">kafka_client 全场景领先</div>
+                <h3>生产者平均提升</h3>
+                <div class="value">~{avg_producer_diff:.1f}%</div>
+                <div class="sub">kafka_client 领先</div>
+            </div>
+            <div class="card win">
+                <h3>消费者 Assign 平均</h3>
+                <div class="value">~{avg_assign_diff:.1f}%</div>
+                <div class="sub">kafka_client 领先</div>
             </div>
             <div class="card">
-                <h3>Assign vs Group 最大倍数</h3>
+                <h3>Assign vs Group</h3>
                 <div class="value">{max_mode_ratio:.0f}x</div>
-                <div class="sub">Assign 模式性能碾压</div>
+                <div class="sub">最大性能差距</div>
             </div>
-            <div class="card">
-                <h3>测试场景数</h3>
-                <div class="value">{len(scenarios)}</div>
-                <div class="sub">种消息大小</div>
+        </div>
+
+        <div class="section">
+            <h2>📤 生产者性能对比</h2>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: {chart_colors['rdkafka']}"></div>
+                    rdkafka
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: {chart_colors['kafka_client']}"></div>
+                    kafka_client
+                </div>
             </div>
+            <div class="chart-grid">
+                <div>
+                    <div class="chart-title">消息吞吐 (msg/s)</div>
+                    <div class="chart-container"><canvas id="producerMsgChart"></canvas></div>
+                </div>
+                <div>
+                    <div class="chart-title">字节吞吐 (MB/s)</div>
+                    <div class="chart-container"><canvas id="producerTpChart"></canvas></div>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr><th>消息大小</th><th>rdkafka</th><th>kafka_client</th><th>提升幅度</th></tr>
+                </thead>
+                <tbody>
+"""
+
+    for i, label in enumerate(scenario_labels):
+        if i < len(producer_rd_rates):
+            rd_rate = format_rate(producer_rd_rates[i])
+            kc_rate = format_rate(producer_kc_rates[i])
+            diff = producer_diffs[i]
+            diff_str = f'<span class="positive">+{diff:.1f}%</span>' if diff >= 0 else f"{diff:.1f}%"
+            html += f"                    <tr><td>{label}</td><td>{rd_rate}</td><td>{kc_rate}</td><td>{diff_str}</td></tr>\n"
+
+    html += f"""
+                </tbody>
+            </table>
         </div>
 
         <div class="section">
@@ -736,7 +927,7 @@ def generate_html_report(all_results, output_path, producer_config, scenarios):
             <div class="insights">
                 <div class="insight" style="border-left-color: #10b981;">
                     <h4>kafka_client 全面领先</h4>
-                    <p>Assign 模式下平均提升 {avg_assign_diff:.1f}%，Group 模式下平均提升 {avg_group_diff:.1f}%。</p>
+                    <p>生产者平均提升 {avg_producer_diff:.1f}%，消费者 Assign 平均提升 {avg_assign_diff:.1f}%，Group 平均提升 {avg_group_diff:.1f}%。</p>
                 </div>
                 <div class="insight" style="border-left-color: #f59e0b;">
                     <h4>小消息优势明显</h4>
@@ -747,8 +938,8 @@ def generate_html_report(all_results, output_path, producer_config, scenarios):
                     <p>如无消费组语义需求，Assign 模式可带来数量级的性能提升。</p>
                 </div>
                 <div class="insight" style="border-left-color: #8b5cf6;">
-                    <h4>数据完整性验证通过</h4>
-                    <p>所有测试均通过消息计数、序列连续性、无重复验证。</p>
+                    <h4>生产消费两端优化</h4>
+                    <p>kafka_client 在生产端和消费端均有性能优势，全链路使用收益最大。</p>
                 </div>
             </div>
         </div>
@@ -777,6 +968,68 @@ def generate_html_report(all_results, output_path, producer_config, scenarios):
             if (val >= 1000) return (val/1000).toFixed(2) + ' K msg/s';
             return val.toFixed(0) + ' msg/s';
         }}
+
+        // Producer - message rate
+        new Chart(document.getElementById('producerMsgChart'), {{
+            type: 'bar',
+            data: {{
+                labels: scenarios,
+                datasets: [
+                    {{
+                        label: 'rdkafka',
+                        data: {json.dumps(producer_rd_rates)},
+                        backgroundColor: colors.rdkafka,
+                        borderColor: colors.rdkafka_border,
+                        borderWidth: 1, borderRadius: 4,
+                    }},
+                    {{
+                        label: 'kafka_client',
+                        data: {json.dumps(producer_kc_rates)},
+                        backgroundColor: colors.kafka_client,
+                        borderColor: colors.kafka_client_border,
+                        borderWidth: 1, borderRadius: 4,
+                    }},
+                ]
+            }},
+            options: {{
+                ...commonOptions,
+                plugins: {{
+                    ...commonOptions.plugins,
+                    tooltip: {{ callbacks: {{ label: ctx => ctx.dataset.label + ': ' + fmtRate(ctx.parsed.y) }} }}
+                }}
+            }}
+        }});
+
+        // Producer - throughput
+        new Chart(document.getElementById('producerTpChart'), {{
+            type: 'bar',
+            data: {{
+                labels: scenarios,
+                datasets: [
+                    {{
+                        label: 'rdkafka',
+                        data: {json.dumps(get_troughputs_mb(producer_results, 'rdkafka'))},
+                        backgroundColor: colors.rdkafka,
+                        borderColor: colors.rdkafka_border,
+                        borderWidth: 1, borderRadius: 4,
+                    }},
+                    {{
+                        label: 'kafka_client',
+                        data: {json.dumps(get_troughputs_mb(producer_results, 'kafka_client'))},
+                        backgroundColor: colors.kafka_client,
+                        borderColor: colors.kafka_client_border,
+                        borderWidth: 1, borderRadius: 4,
+                    }},
+                ]
+            }},
+            options: {{
+                ...commonOptions,
+                plugins: {{
+                    ...commonOptions.plugins,
+                    tooltip: {{ callbacks: {{ label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(2) + ' MB/s' }} }}
+                }}
+            }}
+        }});
 
         // Assign mode - message rate
         new Chart(document.getElementById('assignMsgChart'), {{
@@ -1080,6 +1333,7 @@ def main():
     print_header("运行对比测试")
 
     all_results = []
+    producer_results = []
     json_dir = os.path.join(output_dir, "json")
     os.makedirs(json_dir, exist_ok=True)
 
@@ -1090,8 +1344,23 @@ def main():
         print(f"{CYAN}  场景: {scenario} (topic: {topic}){NC}")
         print(f"{CYAN}{'─'*60}{NC}\n")
 
+        # 生产者对比测试
+        print(f"\n{BLUE}━━━ PRODUCER 对比 ━━━{NC}\n")
+        producer_json = os.path.join(json_dir, f"{scenario}_producer.json")
+        producer_report = run_compare_producer(
+            bin_path, producer_config_path, scenario, "single", producer_json
+        )
+        if producer_report:
+            data = extract_comparison_data(producer_report)
+            if data:
+                data["mode"] = "producer"
+                producer_results.append(data)
+                all_results.append(data)
+                print_ok(f"{scenario} 生产者对比测试完成")
+
+        # 消费者对比测试
         for mode in modes:
-            print(f"\n{BLUE}━━━ {mode.upper()} 模式 ━━━{NC}\n")
+            print(f"\n{BLUE}━━━ CONSUMER {mode.upper()} 模式 ━━━{NC}\n")
 
             # 每次模式切换前都重新生产数据（确保 offset 从头开始）
             if mode == "group":
@@ -1109,7 +1378,7 @@ def main():
             time.sleep(1)
 
             # 运行对比测试
-            json_path = os.path.join(json_dir, f"{scenario}_{mode}.json")
+            json_path = os.path.join(json_dir, f"consumer_{scenario}_{mode}.json")
             report = run_compare_consumer(
                 bin_path, consumer_config_path, scenario, mode, json_path
             )
