@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kafka Client 压测对比报告</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f8fafc; color: #1e293b; line-height: 1.6;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+        header { text-align: center; margin-bottom: 48px; }
+        header h1 { font-size: 2rem; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+        header p { color: #64748b; font-size: 0.95rem; }
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px; margin-bottom: 48px;
+        }
+        .card {
+            background: white; border-radius: 12px; padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;
+        }
+        .card h3 { font-size: 0.875rem; color: #64748b; font-weight: 500; margin-bottom: 8px; }
+        .card .value { font-size: 1.75rem; font-weight: 700; color: #0f172a; }
+        .card.win .value { color: #059669; }
+        .card .sub { font-size: 0.8rem; color: #94a3b8; margin-top: 4px; }
+        .section {
+            background: white; border-radius: 12px; padding: 28px;
+            margin-bottom: 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+        }
+        .section h2 {
+            font-size: 1.25rem; font-weight: 600; color: #0f172a;
+            margin-bottom: 20px; padding-bottom: 12px;
+            border-bottom: 2px solid #f1f5f9;
+        }
+        .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        @media (max-width: 768px) { .chart-grid { grid-template-columns: 1fr; } }
+        .chart-container { position: relative; height: 320px; }
+        .chart-title { font-size: 0.95rem; font-weight: 600; color: #334155; margin-bottom: 12px; }
+        .legend { display: flex; gap: 20px; margin-bottom: 16px; flex-wrap: wrap; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #475569; }
+        .legend-color { width: 14px; height: 14px; border-radius: 3px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.9rem; }
+        th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; font-weight: 600; color: #475569; }
+        tr:hover { background: #f8fafc; }
+        .positive { color: #059669; font-weight: 600; }
+        .insights {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px; margin-top: 20px;
+        }
+        .insight {
+            background: #f8fafc; border-left: 4px solid #3b82f6;
+            padding: 12px 16px; border-radius: 0 8px 8px 0;
+        }
+        .insight h4 { font-size: 0.9rem; font-weight: 600; color: #1e40af; margin-bottom: 4px; }
+        .insight p { font-size: 0.85rem; color: #475569; }
+        footer {
+            text-align: center; margin-top: 48px; padding-top: 24px;
+            border-top: 1px solid #e2e8f0; color: #94a3b8; font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Kafka Client 压测对比报告</h1>
+            <p>rdkafka vs kafka_client · 2026-07-07 20:59:15</p>
+        </header>
+
+        <div class="summary-cards">
+            <div class="card win">
+                <h3>Assign 模式最大提升</h3>
+                <div class="value">+128.3%</div>
+                <div class="sub">kafka_client 领先</div>
+            </div>
+            <div class="card win">
+                <h3>Group 模式平均提升</h3>
+                <div class="value">~33.4%</div>
+                <div class="sub">kafka_client 全场景领先</div>
+            </div>
+            <div class="card">
+                <h3>Assign vs Group 最大倍数</h3>
+                <div class="value">577x</div>
+                <div class="sub">Assign 模式性能碾压</div>
+            </div>
+            <div class="card">
+                <h3>测试场景数</h3>
+                <div class="value">3</div>
+                <div class="sub">种消息大小</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🎯 Assign 模式消费性能对比</h2>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: rgba(59, 130, 246, 0.8)"></div>
+                    rdkafka
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: rgba(16, 185, 129, 0.8)"></div>
+                    kafka_client
+                </div>
+            </div>
+            <div class="chart-grid">
+                <div>
+                    <div class="chart-title">消息吞吐 (msg/s)</div>
+                    <div class="chart-container"><canvas id="assignMsgChart"></canvas></div>
+                </div>
+                <div>
+                    <div class="chart-title">字节吞吐 (MB/s)</div>
+                    <div class="chart-container"><canvas id="assignTpChart"></canvas></div>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr><th>消息大小</th><th>rdkafka</th><th>kafka_client</th><th>提升幅度</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>10B</td><td>2.93 M/s</td><td>6.70 M/s</td><td><span class="positive">+128.3%</span></td></tr>
+                    <tr><td>1KB</td><td>1.21 M/s</td><td>1.94 M/s</td><td><span class="positive">+60.8%</span></td></tr>
+                    <tr><td>10KB</td><td>197.79 K/s</td><td>286.84 K/s</td><td><span class="positive">+45.0%</span></td></tr>
+
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>👥 Group 模式消费性能对比</h2>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: rgba(59, 130, 246, 0.8)"></div>
+                    rdkafka
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: rgba(16, 185, 129, 0.8)"></div>
+                    kafka_client
+                </div>
+            </div>
+            <div class="chart-grid">
+                <div>
+                    <div class="chart-title">消息吞吐 (msg/s)</div>
+                    <div class="chart-container"><canvas id="groupMsgChart"></canvas></div>
+                </div>
+                <div>
+                    <div class="chart-title">提升幅度对比 (%)</div>
+                    <div class="chart-container"><canvas id="groupDiffChart"></canvas></div>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr><th>消息大小</th><th>rdkafka</th><th>kafka_client</th><th>提升幅度</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>10B</td><td>36.65 K/s</td><td>49.47 K/s</td><td><span class="positive">+35.0%</span></td></tr>
+                    <tr><td>1KB</td><td>3.74 K/s</td><td>4.97 K/s</td><td><span class="positive">+32.7%</span></td></tr>
+                    <tr><td>10KB</td><td>375 /s</td><td>497 /s</td><td><span class="positive">+32.6%</span></td></tr>
+
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>⚡ Assign vs Group 模式对比</h2>
+            <div class="chart-grid">
+                <div>
+                    <div class="chart-title">rdkafka: Assign / Group 倍数</div>
+                    <div class="chart-container"><canvas id="modeRdChart"></canvas></div>
+                </div>
+                <div>
+                    <div class="chart-title">kafka_client: Assign / Group 倍数</div>
+                    <div class="chart-container"><canvas id="modeKcChart"></canvas></div>
+                </div>
+            </div>
+            <div class="insights">
+                <div class="insight">
+                    <h4>Group 模式开销巨大</h4>
+                    <p>Assign 模式比 Group 模式快几十到几百倍，主要因为 Group 模式包含 rebalance、心跳、offset 提交等额外开销。</p>
+                </div>
+                <div class="insight">
+                    <h4>消息越大差距越大</h4>
+                    <p>随着消息体积增大，Group 模式的固定开销占比更高，导致性能差距被放大。</p>
+                </div>
+                <div class="insight">
+                    <h4>架构建议</h4>
+                    <p>对延迟敏感且不需要消费组语义的场景，优先使用 Assign 模式可获得数量级的性能提升。</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>💡 关键洞察与建议</h2>
+            <div class="insights">
+                <div class="insight" style="border-left-color: #10b981;">
+                    <h4>kafka_client 全面领先</h4>
+                    <p>Assign 模式下平均提升 78.0%，Group 模式下平均提升 33.4%。</p>
+                </div>
+                <div class="insight" style="border-left-color: #f59e0b;">
+                    <h4>小消息优势明显</h4>
+                    <p>消息越小，kafka_client 的优化效果越显著。大消息场景瓶颈在网络 IO。</p>
+                </div>
+                <div class="insight" style="border-left-color: #3b82f6;">
+                    <h4>Assign 模式优先</h4>
+                    <p>如无消费组语义需求，Assign 模式可带来数量级的性能提升。</p>
+                </div>
+                <div class="insight" style="border-left-color: #8b5cf6;">
+                    <h4>数据完整性验证通过</h4>
+                    <p>所有测试均通过消息计数、序列连续性、无重复验证。</p>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Kafka Benchmark Report · Generated on 2026-07-07 20:59:15</p>
+        </footer>
+    </div>
+
+    <script>
+        const scenarios = ["10B", "1KB", "10KB"];
+        const colors = {"rdkafka": "rgba(59, 130, 246, 0.8)", "rdkafka_border": "rgb(37, 99, 235)", "kafka_client": "rgba(16, 185, 129, 0.8)", "kafka_client_border": "rgb(5, 150, 105)", "diff_pos": "rgba(16, 185, 129, 0.8)", "producer": "rgba(245, 158, 11, 0.8)"};
+
+        const commonOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+                x: { grid: { display: false } },
+            },
+        };
+
+        function fmtRate(val) {
+            if (val >= 1000000) return (val/1000000).toFixed(2) + ' M msg/s';
+            if (val >= 1000) return (val/1000).toFixed(2) + ' K msg/s';
+            return val.toFixed(0) + ' msg/s';
+        }
+
+        // Assign mode - message rate
+        new Chart(document.getElementById('assignMsgChart'), {
+            type: 'bar',
+            data: {
+                labels: scenarios,
+                datasets: [
+                    {
+                        label: 'rdkafka',
+                        data: [2933891.101238372, 1206843.8667470587, 197792.86893413775],
+                        backgroundColor: colors.rdkafka,
+                        borderColor: colors.rdkafka_border,
+                        borderWidth: 1, borderRadius: 4,
+                    },
+                    {
+                        label: 'kafka_client',
+                        data: [6697886.408267121, 1940033.186207683, 286838.8579453503],
+                        backgroundColor: colors.kafka_client,
+                        borderColor: colors.kafka_client_border,
+                        borderWidth: 1, borderRadius: 4,
+                    },
+                ]
+            },
+            options: {
+                ...commonOptions,
+                plugins: {
+                    ...commonOptions.plugins,
+                    tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmtRate(ctx.parsed.y) } }
+                }
+            }
+        });
+
+        // Assign mode - throughput
+        new Chart(document.getElementById('assignTpChart'), {
+            type: 'bar',
+            data: {
+                labels: scenarios,
+                datasets: [
+                    {
+                        label: 'rdkafka',
+                        data: [27.98, 1178.56, 1931.57],
+                        backgroundColor: colors.rdkafka,
+                        borderColor: colors.rdkafka_border,
+                        borderWidth: 1, borderRadius: 4,
+                    },
+                    {
+                        label: 'kafka_client',
+                        data: [63.88, 1894.56, 2801.16],
+                        backgroundColor: colors.kafka_client,
+                        borderColor: colors.kafka_client_border,
+                        borderWidth: 1, borderRadius: 4,
+                    },
+                ]
+            },
+            options: {
+                ...commonOptions,
+                plugins: {
+                    ...commonOptions.plugins,
+                    tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(2) + ' MB/s' } }
+                }
+            }
+        });
+
+        // Group mode - message rate
+        new Chart(document.getElementById('groupMsgChart'), {
+            type: 'bar',
+            data: {
+                labels: scenarios,
+                datasets: [
+                    {
+                        label: 'rdkafka',
+                        data: [36648.732276023926, 3744.82884682734, 374.8109660570267],
+                        backgroundColor: colors.rdkafka,
+                        borderColor: colors.rdkafka_border,
+                        borderWidth: 1, borderRadius: 4,
+                    },
+                    {
+                        label: 'kafka_client',
+                        data: [49472.05091992767, 4968.558428146657, 497.0704264660162],
+                        backgroundColor: colors.kafka_client,
+                        borderColor: colors.kafka_client_border,
+                        borderWidth: 1, borderRadius: 4,
+                    },
+                ]
+            },
+            options: {
+                ...commonOptions,
+                plugins: {
+                    ...commonOptions.plugins,
+                    tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmtRate(ctx.parsed.y) } }
+                }
+            }
+        });
+
+        // Group mode - diff
+        new Chart(document.getElementById('groupDiffChart'), {
+            type: 'bar',
+            data: {
+                labels: scenarios,
+                datasets: [{
+                    label: 'kafka_client 提升',
+                    data: [35.0, 32.7, 32.6],
+                    backgroundColor: colors.diff_pos,
+                    borderWidth: 1, borderRadius: 4,
+                }]
+            },
+            options: {
+                ...commonOptions,
+                plugins: {
+                    ...commonOptions.plugins,
+                    tooltip: { callbacks: { label: ctx => '提升: +' + ctx.parsed.y.toFixed(1) + '%' } }
+                },
+                scales: {
+                    ...commonOptions.scales,
+                    y: { ...commonOptions.scales.y, ticks: { callback: v => '+' + v + '%' } }
+                }
+            }
+        });
+
+        // Mode compare - rdkafka
+        new Chart(document.getElementById('modeRdChart'), {
+            type: 'bar',
+            data: {
+                labels: scenarios,
+                datasets: [{
+                    label: 'Assign / Group 倍数',
+                    data: [80.1, 322.3, 527.7],
+                    backgroundColor: colors.rdkafka,
+                    borderColor: colors.rdkafka_border,
+                    borderWidth: 1, borderRadius: 4,
+                }]
+            },
+            options: {
+                ...commonOptions,
+                plugins: {
+                    ...commonOptions.plugins,
+                    tooltip: { callbacks: { label: ctx => 'Assign 比 Group 快 ' + ctx.parsed.y.toFixed(1) + ' 倍' } }
+                }
+            }
+        });
+
+        // Mode compare - kafka_client
+        new Chart(document.getElementById('modeKcChart'), {
+            type: 'bar',
+            data: {
+                labels: scenarios,
+                datasets: [{
+                    label: 'Assign / Group 倍数',
+                    data: [135.4, 390.5, 577.1],
+                    backgroundColor: colors.kafka_client,
+                    borderColor: colors.kafka_client_border,
+                    borderWidth: 1, borderRadius: 4,
+                }]
+            },
+            options: {
+                ...commonOptions,
+                plugins: {
+                    ...commonOptions.plugins,
+                    tooltip: { callbacks: { label: ctx => 'Assign 比 Group 快 ' + ctx.parsed.y.toFixed(1) + ' 倍' } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

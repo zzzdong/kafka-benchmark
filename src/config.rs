@@ -41,7 +41,10 @@ pub struct ProducerScenario {
 }
 
 impl ProducerScenario {
-    fn from_file_config(default: &ProducerScenarioFileConfig, scenario: &ProducerScenarioFileConfig) -> ProducerScenario {
+    fn from_file_config(
+        default: &ProducerScenarioFileConfig,
+        scenario: &ProducerScenarioFileConfig,
+    ) -> ProducerScenario {
         let mut producer_config = default.producer_config.clone().unwrap_or_default();
         if let Some(ref config) = scenario.producer_config {
             for (key, value) in config {
@@ -52,13 +55,32 @@ impl ProducerScenario {
             panic!("No producer configuration provided")
         }
         ProducerScenario {
-            repeat_times: or_expect(&scenario.repeat_times, &default.repeat_times, "repeat_times"),
-            repeat_pause: or_expect(&scenario.repeat_pause, &default.repeat_pause, "repeat_pause"),
+            repeat_times: or_expect(
+                &scenario.repeat_times,
+                &default.repeat_times,
+                "repeat_times",
+            ),
+            repeat_pause: or_expect(
+                &scenario.repeat_pause,
+                &default.repeat_pause,
+                "repeat_pause",
+            ),
             threads: or_expect(&scenario.threads, &default.threads, "threads"),
-            message_size: or_expect(&scenario.message_size, &default.message_size, "message_size"),
-            message_count: or_expect(&scenario.message_count, &default.message_count, "message_count"),
+            message_size: or_expect(
+                &scenario.message_size,
+                &default.message_size,
+                "message_size",
+            ),
+            message_count: or_expect(
+                &scenario.message_count,
+                &default.message_count,
+                "message_count",
+            ),
             topic: or_expect(&scenario.topic, &default.topic, "topic"),
-            partition_count: scenario.partition_count.or(default.partition_count).unwrap_or(3),
+            partition_count: scenario
+                .partition_count
+                .or(default.partition_count)
+                .unwrap_or(3),
             producer_config,
         }
     }
@@ -72,13 +94,19 @@ pub struct ProducerBenchmark {
 impl ProducerBenchmark {
     pub fn from_file(path: &str) -> ProducerBenchmark {
         let input_file = File::open(path).expect("Failed to open configuration file");
-        let raw_config: ProducerBenchmarkFileConfig = serde_yaml::from_reader(input_file).expect("Failed to parse configuration file");
+        let raw_config: ProducerBenchmarkFileConfig =
+            serde_yaml::from_reader(input_file).expect("Failed to parse configuration file");
         let defaults = raw_config.default;
         ProducerBenchmark {
             scenarios: raw_config
                 .scenarios
                 .into_iter()
-                .map(|(name, scenario)| (name, ProducerScenario::from_file_config(&defaults, &scenario)))
+                .map(|(name, scenario)| {
+                    (
+                        name,
+                        ProducerScenario::from_file_config(&defaults, &scenario),
+                    )
+                })
                 .collect(),
         }
     }
@@ -109,7 +137,10 @@ pub struct ConsumerScenario {
 }
 
 impl ConsumerScenario {
-    fn from_file_config(default: &ConsumerScenarioFileConfig, scenario: &ConsumerScenarioFileConfig) -> ConsumerScenario {
+    fn from_file_config(
+        default: &ConsumerScenarioFileConfig,
+        scenario: &ConsumerScenarioFileConfig,
+    ) -> ConsumerScenario {
         let mut consumer_config = default.consumer_config.clone().unwrap_or_default();
         if let Some(ref config) = scenario.consumer_config {
             for (key, value) in config {
@@ -120,9 +151,21 @@ impl ConsumerScenario {
             panic!("No consumer configuration provided")
         }
         ConsumerScenario {
-            repeat_times: or_expect(&scenario.repeat_times, &default.repeat_times, "repeat_times"),
-            repeat_pause: or_expect(&scenario.repeat_pause, &default.repeat_pause, "repeat_pause"),
-            message_limit: or_expect(&scenario.message_limit, &default.message_limit, "message_limit"),
+            repeat_times: or_expect(
+                &scenario.repeat_times,
+                &default.repeat_times,
+                "repeat_times",
+            ),
+            repeat_pause: or_expect(
+                &scenario.repeat_pause,
+                &default.repeat_pause,
+                "repeat_pause",
+            ),
+            message_limit: or_expect(
+                &scenario.message_limit,
+                &default.message_limit,
+                "message_limit",
+            ),
             topic: or_expect(&scenario.topic, &default.topic, "topic"),
             consumer_config,
         }
@@ -136,13 +179,19 @@ pub struct ConsumerBenchmark {
 impl ConsumerBenchmark {
     pub fn from_file(path: &str) -> ConsumerBenchmark {
         let input_file = File::open(path).expect("Failed to open configuration file");
-        let raw_config: ConsumerBenchmarkFileConfig = serde_yaml::from_reader(input_file).expect("Failed to parse configuration file");
+        let raw_config: ConsumerBenchmarkFileConfig =
+            serde_yaml::from_reader(input_file).expect("Failed to parse configuration file");
         let defaults = raw_config.default;
         ConsumerBenchmark {
             scenarios: raw_config
                 .scenarios
                 .into_iter()
-                .map(|(name, scenario)| (name, ConsumerScenario::from_file_config(&defaults, &scenario)))
+                .map(|(name, scenario)| {
+                    (
+                        name,
+                        ConsumerScenario::from_file_config(&defaults, &scenario),
+                    )
+                })
                 .collect(),
         }
     }

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-pub mod rdkafka;
 pub mod kafka_client;
+pub mod rdkafka;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClientType {
@@ -44,7 +44,10 @@ impl std::str::FromStr for ConsumerMode {
         match s.to_lowercase().as_str() {
             "assign" => Ok(ConsumerMode::Assign),
             "group" => Ok(ConsumerMode::Group),
-            _ => Err(format!("Unknown consumer mode: {}. Use 'assign' or 'group'.", s)),
+            _ => Err(format!(
+                "Unknown consumer mode: {}. Use 'assign' or 'group'.",
+                s
+            )),
         }
     }
 }
@@ -71,7 +74,10 @@ impl std::str::FromStr for ProducerMode {
         match s.to_lowercase().as_str() {
             "single" => Ok(ProducerMode::Single),
             "batch" => Ok(ProducerMode::Batch),
-            _ => Err(format!("Unknown producer mode: {}. Use 'single' or 'batch'.", s)),
+            _ => Err(format!(
+                "Unknown producer mode: {}. Use 'single' or 'batch'.",
+                s
+            )),
         }
     }
 }
@@ -99,18 +105,34 @@ impl std::fmt::Display for ProducerMode {
 #[async_trait::async_trait]
 pub trait BenchProducer: Send + Sync + 'static {
     /// Buffer and wait for batch flush. Best for normal throughput.
-    async fn send(&self, topic: &str, partition: Option<i32>, payload: &[u8], key: &[u8]) -> Result<(), BenchError>;
+    async fn send(
+        &self,
+        topic: &str,
+        partition: Option<i32>,
+        payload: &[u8],
+        key: &[u8],
+    ) -> Result<(), BenchError>;
 
     /// Send immediately and wait for broker acknowledgement.
     /// Best for latency-sensitive scenarios (no buffering).
-    async fn send_direct(&self, topic: &str, partition: Option<i32>, payload: &[u8], key: &[u8]) -> Result<(), BenchError> {
+    async fn send_direct(
+        &self,
+        topic: &str,
+        partition: Option<i32>,
+        payload: &[u8],
+        key: &[u8],
+    ) -> Result<(), BenchError> {
         // Default: fallback to buffered send
         self.send(topic, partition, payload, key).await
     }
 
     /// Buffer records for batch sending. Returns immediately after buffering.
     /// Does NOT wait for delivery — call `flush()` to ensure all data is sent.
-    async fn send_batch(&self, topic: &str, records: &[(Option<i32>, Vec<u8>, Vec<u8>)]) -> Result<usize, BenchError>;
+    async fn send_batch(
+        &self,
+        topic: &str,
+        records: &[(Option<i32>, Vec<u8>, Vec<u8>)],
+    ) -> Result<usize, BenchError>;
 
     /// Wait for all buffered messages to be delivered.
     async fn flush(&self) -> Result<(), BenchError>;
@@ -169,21 +191,30 @@ pub struct ConsumerConfig {
     pub mode: ConsumerMode,
 }
 
-pub async fn create_producer(config: &ProducerConfig) -> Result<std::sync::Arc<dyn BenchProducer>, BenchError> {
+pub async fn create_producer(
+    config: &ProducerConfig,
+) -> Result<std::sync::Arc<dyn BenchProducer>, BenchError> {
     match config.client_type {
         ClientType::RdKafka => rdkafka::RdKafkaProducer::new(config),
         ClientType::KafkaClient => kafka_client::KafkaClientProducer::new(config).await,
     }
 }
 
-pub async fn create_consumer(config: &ConsumerConfig) -> Result<std::sync::Arc<dyn BenchConsumer>, BenchError> {
+pub async fn create_consumer(
+    config: &ConsumerConfig,
+) -> Result<std::sync::Arc<dyn BenchConsumer>, BenchError> {
     match config.client_type {
         ClientType::RdKafka => rdkafka::RdKafkaConsumer::new(config),
         ClientType::KafkaClient => kafka_client::KafkaClientConsumer::new(config).await,
     }
 }
 
-pub async fn create_topic(client_type: ClientType, config: &HashMap<String, String>, topic: &str, partition_count: usize) -> Result<(), BenchError> {
+pub async fn create_topic(
+    client_type: ClientType,
+    config: &HashMap<String, String>,
+    topic: &str,
+    partition_count: usize,
+) -> Result<(), BenchError> {
     match client_type {
         ClientType::RdKafka => rdkafka::create_topic(config, topic, partition_count).await,
         ClientType::KafkaClient => kafka_client::create_topic(config, topic, partition_count).await,

@@ -1,0 +1,105 @@
+{
+  "timestamp": "2026-07-07T12:58:43Z",
+  "config_file": "",
+  "comparisons": [
+    {
+      "scenario": "benchmark_quick_1KB",
+      "role": "consumer",
+      "client_a": {
+        "client": "rdkafka",
+        "role": "consumer",
+        "scenario": "benchmark_quick_1KB",
+        "runs": [
+          {
+            "client": "rdkafka",
+            "role": "consumer",
+            "scenario": "benchmark_quick_1KB",
+            "duration_secs": 2.670349009,
+            "total_messages": 10000,
+            "total_bytes": 10240000,
+            "failures": 0,
+            "message_rate": 3744.82884682734,
+            "throughput": 3834704.739151196,
+            "avg_latency_ms": null,
+            "p50_latency_ms": null,
+            "p99_latency_ms": null,
+            "max_latency_ms": null,
+            "verification": {
+              "expected_messages": 10000,
+              "received_messages": 10000,
+              "missing_count": 0,
+              "duplicate_count": 0,
+              "out_of_order_count": 0,
+              "payload_corrupt_count": 0,
+              "all_match": true
+            }
+          }
+        ],
+        "avg_message_rate": 3744.82884682734,
+        "avg_throughput": 3834704.739151196,
+        "min_message_rate": 3744.82884682734,
+        "max_message_rate": 3744.82884682734,
+        "stddev_message_rate": 0.0,
+        "total_failures": 0,
+        "verification": {
+          "expected_messages": 10000,
+          "received_messages": 10000,
+          "missing_count": 0,
+          "duplicate_count": 0,
+          "out_of_order_count": 0,
+          "payload_corrupt_count": 0,
+          "all_match": true
+        }
+      },
+      "client_b": {
+        "client": "kafka_client",
+        "role": "consumer",
+        "scenario": "benchmark_quick_1KB",
+        "runs": [
+          {
+            "client": "kafka_client",
+            "role": "consumer",
+            "scenario": "benchmark_quick_1KB",
+            "duration_secs": 2.012656215,
+            "total_messages": 10000,
+            "total_bytes": 10240000,
+            "failures": 0,
+            "message_rate": 4968.558428146657,
+            "throughput": 5087803.830422177,
+            "avg_latency_ms": null,
+            "p50_latency_ms": null,
+            "p99_latency_ms": null,
+            "max_latency_ms": null,
+            "verification": {
+              "expected_messages": 10000,
+              "received_messages": 10000,
+              "missing_count": 0,
+              "duplicate_count": 0,
+              "out_of_order_count": 0,
+              "payload_corrupt_count": 0,
+              "all_match": true
+            }
+          }
+        ],
+        "avg_message_rate": 4968.558428146657,
+        "avg_throughput": 5087803.830422177,
+        "min_message_rate": 4968.558428146657,
+        "max_message_rate": 4968.558428146657,
+        "stddev_message_rate": 0.0,
+        "total_failures": 0,
+        "verification": {
+          "expected_messages": 10000,
+          "received_messages": 10000,
+          "missing_count": 0,
+          "duplicate_count": 0,
+          "out_of_order_count": 0,
+          "payload_corrupt_count": 0,
+          "all_match": true
+        }
+      },
+      "rate_diff_pct": 32.67785074760024,
+      "throughput_diff_pct": 32.67785074760024,
+      "winner": "kafka_client"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 use rand::Rng;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Payload mode for benchmark messages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,12 +69,10 @@ impl CachedMessages {
                 index: rand::thread_rng().gen_range(0..cache.messages.len()),
                 cache: &cache.messages,
             }),
-            CachedMessages::Sequential(cache) => {
-                MessageIter::Sequential(SeqMessageIter {
-                    cache,
-                    filler_index: rand::thread_rng().gen_range(0..cache.prefilled.len()),
-                })
-            }
+            CachedMessages::Sequential(cache) => MessageIter::Sequential(SeqMessageIter {
+                cache,
+                filler_index: rand::thread_rng().gen_range(0..cache.prefilled.len()),
+            }),
         }
     }
 }
@@ -131,7 +129,9 @@ impl<'a> Iterator for SeqMessageIter<'a> {
         payload[..crate::verify::SEQ_NUM_SIZE].copy_from_slice(&seq.to_be_bytes());
 
         let filler = &self.cache.prefilled[self.filler_index];
-        let copy_len = filler.len().min(self.cache.msg_size - crate::verify::SEQ_NUM_SIZE);
+        let copy_len = filler
+            .len()
+            .min(self.cache.msg_size - crate::verify::SEQ_NUM_SIZE);
         payload[crate::verify::SEQ_NUM_SIZE..crate::verify::SEQ_NUM_SIZE + copy_len]
             .copy_from_slice(&filler[..copy_len]);
 

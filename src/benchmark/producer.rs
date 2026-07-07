@@ -1,7 +1,7 @@
 use crate::clients::{ClientType, ConsumerConfig, ConsumerMode, ProducerConfig, ProducerMode};
 use crate::config::ProducerScenario;
 use crate::content::{CachedMessages, PayloadMode};
-use crate::report::{print_run_header, print_single_run, RunResult, VerificationResult};
+use crate::report::{RunResult, VerificationResult, print_run_header, print_single_run};
 use crate::verify;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -87,14 +87,20 @@ pub async fn run(
                     ProducerMode::Single => {
                         // send_direct: immediate send, wait for broker ack
                         let mut failures = 0;
-                        for (count, content) in cache_clone.iter().take(thread_message_count).enumerate() {
+                        for (count, content) in
+                            cache_clone.iter().take(thread_message_count).enumerate()
+                        {
                             let partition = Some(count as i32 % partition_count as i32);
-                            if let Err(e) = producer_clone.send_direct(&topic, partition, &content, &[]).await {
+                            if let Err(e) = producer_clone
+                                .send_direct(&topic, partition, &content, &[])
+                                .await
+                            {
                                 failures += 1;
                                 eprintln!("Send error: {}", e);
                             }
                         }
-                        failure_counter_clone.fetch_add(failures, std::sync::atomic::Ordering::Relaxed);
+                        failure_counter_clone
+                            .fetch_add(failures, std::sync::atomic::Ordering::Relaxed);
                     }
                     ProducerMode::Batch => {
                         // send_batch: buffer only, no per-record ack.
@@ -102,7 +108,9 @@ pub async fn run(
                         let mut failures = 0;
                         let mut batch: Vec<(Option<i32>, Vec<u8>, Vec<u8>)> =
                             Vec::with_capacity(thread_message_count);
-                        for (count, content) in cache_clone.iter().take(thread_message_count).enumerate() {
+                        for (count, content) in
+                            cache_clone.iter().take(thread_message_count).enumerate()
+                        {
                             let partition = count as i32 % partition_count as i32;
                             batch.push((Some(partition), content.to_vec(), Vec::new()));
                         }
@@ -114,7 +122,8 @@ pub async fn run(
                                 eprintln!("Send batch error: {}", e);
                             }
                         }
-                        failure_counter_clone.fetch_add(failures, std::sync::atomic::Ordering::Relaxed);
+                        failure_counter_clone
+                            .fetch_add(failures, std::sync::atomic::Ordering::Relaxed);
                     }
                 }
             });
@@ -157,7 +166,10 @@ pub async fn run(
     }
 
     if config.repeat_times > 1 {
-        let total_dur: Duration = results.iter().map(|r| Duration::from_secs_f64(r.duration_secs)).sum();
+        let total_dur: Duration = results
+            .iter()
+            .map(|r| Duration::from_secs_f64(r.duration_secs))
+            .sum();
         let total_msgs: u64 = results.iter().map(|r| r.total_messages).sum();
         let total_bytes: u64 = results.iter().map(|r| r.total_bytes).sum();
         print_single_run(
@@ -187,7 +199,10 @@ pub async fn run(
                 v.expected_messages
             );
         }
-        results = results.into_iter().map(|r| r.with_verification(v.clone())).collect();
+        results = results
+            .into_iter()
+            .map(|r| r.with_verification(v.clone()))
+            .collect();
     }
 
     Ok(results)
@@ -246,7 +261,10 @@ async fn verify_produced_messages(
                 break;
             }
             Err(_) => {
-                eprintln!("  Verify consumer timeout (got {}/{})", messages, expected_total);
+                eprintln!(
+                    "  Verify consumer timeout (got {}/{})",
+                    messages, expected_total
+                );
                 break;
             }
         }

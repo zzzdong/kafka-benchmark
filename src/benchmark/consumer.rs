@@ -1,6 +1,6 @@
 use crate::clients::{ClientType, ConsumerConfig, ConsumerMode};
 use crate::config::ConsumerScenario;
-use crate::report::{print_run_header, print_single_run, RunResult};
+use crate::report::{RunResult, print_run_header, print_single_run};
 use crate::verify;
 use std::time::{Duration, Instant};
 
@@ -64,7 +64,10 @@ pub async fn run(
                     eprintln!("Consumer error: {}", e);
                 }
                 Err(_) => {
-                    eprintln!("⚠ Consumer timeout: no message for 3 seconds (got {}/{})", messages, limit);
+                    eprintln!(
+                        "⚠ Consumer timeout: no message for 3 seconds (got {}/{})",
+                        messages, limit
+                    );
                     break;
                 }
             }
@@ -102,11 +105,7 @@ pub async fn run(
         };
 
         // Report this run
-        let label = format!(
-            "[{}/{}] Consumed",
-            run_idx + 1,
-            config.repeat_times
-        );
+        let label = format!("[{}/{}] Consumed", run_idx + 1, config.repeat_times);
         print_single_run(messages, bytes, duration, 0, &label);
 
         let mut run_result = RunResult::new(
@@ -120,18 +119,24 @@ pub async fn run(
         );
         if let Some(v) = verification {
             if !v.all_match {
-                let min_seq = received_payloads.iter()
+                let min_seq = received_payloads
+                    .iter()
                     .filter_map(|p| verify::extract_seq_num(p))
                     .min()
                     .unwrap_or(0);
-                let max_seq = received_payloads.iter()
+                let max_seq = received_payloads
+                    .iter()
                     .filter_map(|p| verify::extract_seq_num(p))
                     .max()
                     .unwrap_or(0);
                 println!(
                     "  ⚠ Verification: missing={}, dup={}, ooo={}, corrupt={} | seq range: {}..={}",
-                    v.missing_count, v.duplicate_count, v.out_of_order_count, v.payload_corrupt_count,
-                    min_seq, max_seq
+                    v.missing_count,
+                    v.duplicate_count,
+                    v.out_of_order_count,
+                    v.payload_corrupt_count,
+                    min_seq,
+                    max_seq
                 );
             } else {
                 println!("  ✓ Verification passed: all {} messages valid", messages);
@@ -148,7 +153,10 @@ pub async fn run(
 
     // Print average if multiple runs
     if config.repeat_times > 1 {
-        let total_dur: Duration = results.iter().map(|r| Duration::from_secs_f64(r.duration_secs)).sum();
+        let total_dur: Duration = results
+            .iter()
+            .map(|r| Duration::from_secs_f64(r.duration_secs))
+            .sum();
         let total_msgs: u64 = results.iter().map(|r| r.total_messages).sum();
         let total_bytes: u64 = results.iter().map(|r| r.total_bytes).sum();
         print_single_run(total_msgs, total_bytes, total_dur, 0, "Average across runs");

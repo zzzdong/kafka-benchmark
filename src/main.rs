@@ -9,7 +9,11 @@ mod units;
 mod verify;
 
 #[derive(Parser)]
-#[command(name = "kafka-benchmark", version = "0.4.0", about = "A tool to benchmark Kafka clusters and compare client libraries")]
+#[command(
+    name = "kafka-benchmark",
+    version = "0.4.0",
+    about = "A tool to benchmark Kafka clusters and compare client libraries"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,

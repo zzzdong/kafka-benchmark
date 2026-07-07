@@ -4,9 +4,8 @@ use super::{
 };
 use bytes::Bytes;
 use kafka_client::{
-    admin::NewTopic, Client, ConsumerConfig as KafkaConsumerConfig,
-    ConsumerStream, KafkaErrorCode, Producer,
-    ProducerConfig as KafkaProducerConfig, ProducerRecord,
+    Client, ConsumerConfig as KafkaConsumerConfig, ConsumerStream, KafkaErrorCode, Producer,
+    ProducerConfig as KafkaProducerConfig, ProducerRecord, admin::NewTopic,
 };
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -19,10 +18,7 @@ use std::time::Duration;
 fn parse_bootstrap(config: &HashMap<String, String>) -> Result<Vec<String>, BenchError> {
     let default = "localhost:9092".to_string();
     let servers = config.get("bootstrap.servers").unwrap_or(&default);
-    let addrs: Vec<String> = servers
-        .split(',')
-        .map(|s| s.trim().to_string())
-        .collect();
+    let addrs: Vec<String> = servers.split(',').map(|s| s.trim().to_string()).collect();
     if addrs.is_empty() {
         return Err(BenchError::ClientError(format!(
             "No valid bootstrap servers found in '{}'",
@@ -101,9 +97,7 @@ impl KafkaClientProducer {
             producer_cfg = producer_cfg.with_batch_size(bytes);
         }
 
-        let producer = client
-            .producer(producer_cfg)
-            .await;
+        let producer = client.producer(producer_cfg).await;
 
         Ok(Arc::new(KafkaClientProducer { producer }))
     }
@@ -134,7 +128,7 @@ impl BenchProducer for KafkaClientProducer {
             .map_err(|e| BenchError::KafkaError(format!("{}", e)))
     }
 
-    /// Send a single message. 
+    /// Send a single message.
     /// 与 rdkafka BaseProducer.send() 对等：消息进入内部缓冲区立即返回，
     /// 不等待 broker ack。调用方应在最后调用 flush() 确保送达。
     async fn send_direct(
@@ -146,7 +140,11 @@ impl BenchProducer for KafkaClientProducer {
     ) -> Result<(), BenchError> {
         let records = [(partition, payload.to_vec(), key.to_vec())];
         let n = self.send_batch(topic, &records).await?;
-        if n == 1 { Ok(()) } else { Err(BenchError::KafkaError("send_direct failed".into())) }
+        if n == 1 {
+            Ok(())
+        } else {
+            Err(BenchError::KafkaError("send_direct failed".into()))
+        }
     }
 
     /// Batch buffer, returns immediately (no wait for ack).
@@ -265,9 +263,9 @@ impl BenchConsumer for KafkaClientConsumer {
 
     async fn next_message(&self) -> Result<Option<BenchMessage>, BenchError> {
         let mut guard = self.stream.lock().await;
-        let stream = guard.as_mut().ok_or_else(|| {
-            BenchError::ClientError("Not subscribed yet".into())
-        })?;
+        let stream = guard
+            .as_mut()
+            .ok_or_else(|| BenchError::ClientError("Not subscribed yet".into()))?;
 
         match stream.recv().await {
             Some(record) => {

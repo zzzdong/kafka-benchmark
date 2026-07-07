@@ -80,9 +80,10 @@ pub fn verify_sequence_integrity(
     let mut prev: Option<u64> = None;
     for &seq in received_seqs {
         if let Some(p) = prev
-            && seq < p {
-                out_of_order_count += 1;
-            }
+            && seq < p
+        {
+            out_of_order_count += 1;
+        }
         prev = Some(seq);
     }
 
@@ -96,7 +97,13 @@ pub fn verify_sequence_integrity(
         missing_count == 0 && duplicate_count == 0
     };
 
-    (missing_count, duplicate_count, out_of_order_count, corrupt_count, all_ok)
+    (
+        missing_count,
+        duplicate_count,
+        out_of_order_count,
+        corrupt_count,
+        all_ok,
+    )
 }
 
 #[cfg(test)]

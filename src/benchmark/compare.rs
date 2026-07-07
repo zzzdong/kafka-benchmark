@@ -1,9 +1,7 @@
 use crate::benchmark;
 use crate::clients::{ClientType, ConsumerMode, ProducerMode};
 use crate::config::{ConsumerScenario, ProducerScenario};
-use crate::report::{
-    ClientScenarioReport, ComparisonReport, FullReport, write_json_report,
-};
+use crate::report::{ClientScenarioReport, ComparisonReport, FullReport, write_json_report};
 
 /// Run the same producer scenario on both clients and compare results.
 pub async fn compare_producer(
@@ -30,18 +28,10 @@ pub async fn compare_producer(
     let kc_results = benchmark::producer::run(config, ClientType::KafkaClient, mode).await?;
 
     // Build report
-    let report_a = ClientScenarioReport::from_runs(
-        "rdkafka",
-        "producer",
-        &config.topic,
-        rdkafka_results,
-    );
-    let report_b = ClientScenarioReport::from_runs(
-        "kafka_client",
-        "producer",
-        &config.topic,
-        kc_results,
-    );
+    let report_a =
+        ClientScenarioReport::from_runs("rdkafka", "producer", &config.topic, rdkafka_results);
+    let report_b =
+        ClientScenarioReport::from_runs("kafka_client", "producer", &config.topic, kc_results);
 
     let rate_diff = if report_a.avg_message_rate > 0.0 {
         (report_b.avg_message_rate - report_a.avg_message_rate) / report_a.avg_message_rate * 100.0
@@ -109,18 +99,10 @@ pub async fn compare_consumer(
     let kc_results = benchmark::consumer::run(config, ClientType::KafkaClient, mode).await?;
 
     // Build report
-    let report_a = ClientScenarioReport::from_runs(
-        "rdkafka",
-        "consumer",
-        &config.topic,
-        rdkafka_results,
-    );
-    let report_b = ClientScenarioReport::from_runs(
-        "kafka_client",
-        "consumer",
-        &config.topic,
-        kc_results,
-    );
+    let report_a =
+        ClientScenarioReport::from_runs("rdkafka", "consumer", &config.topic, rdkafka_results);
+    let report_b =
+        ClientScenarioReport::from_runs("kafka_client", "consumer", &config.topic, kc_results);
 
     let rate_diff = if report_a.avg_message_rate > 0.0 {
         (report_b.avg_message_rate - report_a.avg_message_rate) / report_a.avg_message_rate * 100.0

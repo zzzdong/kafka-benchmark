@@ -12,8 +12,8 @@ pub struct RunResult {
     pub total_messages: u64,
     pub total_bytes: u64,
     pub failures: u64,
-    pub message_rate: f64,    // msgs/s
-    pub throughput: f64,      // bytes/s
+    pub message_rate: f64, // msgs/s
+    pub throughput: f64,   // bytes/s
     pub avg_latency_ms: Option<f64>,
     pub p50_latency_ms: Option<f64>,
     pub p99_latency_ms: Option<f64>,
@@ -56,7 +56,7 @@ pub struct ComparisonReport {
     pub role: String,
     pub client_a: ClientScenarioReport,
     pub client_b: ClientScenarioReport,
-    pub rate_diff_pct: f64,       // (b - a) / a * 100
+    pub rate_diff_pct: f64, // (b - a) / a * 100
     pub throughput_diff_pct: f64,
     pub winner: String,
 }
@@ -158,12 +158,7 @@ impl std::fmt::Display for RunResult {
         write!(
             f,
             "  {} {} | {} in {} | {} msg/s | {}",
-            self.client,
-            self.role,
-            msgs,
-            time,
-            rate,
-            tp,
+            self.client, self.role, msgs, time, rate, tp,
         )?;
 
         if self.failures > 0 {
@@ -175,7 +170,10 @@ impl std::fmt::Display for RunResult {
                 write!(
                     f,
                     " | VERIFY FAIL: missing={} dup={} ooo={} corrupt={}",
-                    v.missing_count, v.duplicate_count, v.out_of_order_count, v.payload_corrupt_count
+                    v.missing_count,
+                    v.duplicate_count,
+                    v.out_of_order_count,
+                    v.payload_corrupt_count
                 )?;
             } else {
                 write!(f, " | verify OK")?;
@@ -220,7 +218,11 @@ impl std::fmt::Display for ClientScenarioReport {
             )?;
         }
         if self.total_failures > 0 {
-            writeln!(f, "  WARN: total {} failures across all runs", self.total_failures)?;
+            writeln!(
+                f,
+                "  WARN: total {} failures across all runs",
+                self.total_failures
+            )?;
         }
         Ok(())
     }
@@ -228,19 +230,9 @@ impl std::fmt::Display for ClientScenarioReport {
 
 impl std::fmt::Display for ComparisonReport {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        writeln!(
-            f,
-            "═══════════════════════════════════════════"
-        )?;
-        writeln!(
-            f,
-            "  Comparison: {} {}",
-            self.scenario, self.role
-        )?;
-        writeln!(
-            f,
-            "═══════════════════════════════════════════"
-        )?;
+        writeln!(f, "═══════════════════════════════════════════")?;
+        writeln!(f, "  Comparison: {} {}", self.scenario, self.role)?;
+        writeln!(f, "═══════════════════════════════════════════")?;
         write!(f, "{}", self.client_a)?;
         writeln!(f)?;
         write!(f, "{}", self.client_b)?;
@@ -248,16 +240,12 @@ impl std::fmt::Display for ComparisonReport {
         writeln!(
             f,
             "  {}: {:.0} msg/s | {:.0} B/s",
-            self.client_a.client,
-            self.client_a.avg_message_rate,
-            self.client_a.avg_throughput
+            self.client_a.client, self.client_a.avg_message_rate, self.client_a.avg_throughput
         )?;
         writeln!(
             f,
             "  {}: {:.0} msg/s | {:.0} B/s",
-            self.client_b.client,
-            self.client_b.avg_message_rate,
-            self.client_b.avg_throughput
+            self.client_b.client, self.client_b.avg_message_rate, self.client_b.avg_throughput
         )?;
         writeln!(
             f,
@@ -269,14 +257,22 @@ impl std::fmt::Display for ComparisonReport {
             if v.all_match {
                 writeln!(f, "  Verification: {} ✓", self.client_a.client)?;
             } else {
-                writeln!(f, "  Verification: {} ✗ (missing={})", self.client_a.client, v.missing_count)?;
+                writeln!(
+                    f,
+                    "  Verification: {} ✗ (missing={})",
+                    self.client_a.client, v.missing_count
+                )?;
             }
         }
         if let Some(ref v) = self.client_b.verification {
             if v.all_match {
                 writeln!(f, "  Verification: {} ✓", self.client_b.client)?;
             } else {
-                writeln!(f, "  Verification: {} ✗ (missing={})", self.client_b.client, v.missing_count)?;
+                writeln!(
+                    f,
+                    "  Verification: {} ✗ (missing={})",
+                    self.client_b.client, v.missing_count
+                )?;
             }
         }
         Ok(())
@@ -312,7 +308,10 @@ pub fn print_single_run(
     let bytes = Bytes(total_bytes as f64);
 
     if failures != 0 {
-        println!("Warning: {} messages failed to deliver ({})", failures, label);
+        println!(
+            "Warning: {} messages failed to deliver ({})",
+            failures, label
+        );
     }
 
     println!(
@@ -328,7 +327,10 @@ pub fn print_single_run(
 
 // ─── JSON output ────────────────────────────────────────────────────────────
 
-pub fn write_json_report(report: &FullReport, path: &str) -> Result<(), Box<dyn std::error::Error>> {
+pub fn write_json_report(
+    report: &FullReport,
+    path: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
     let json = serde_json::to_string_pretty(report)?;
     std::fs::write(path, json)?;
     println!("Report saved to {}", path);

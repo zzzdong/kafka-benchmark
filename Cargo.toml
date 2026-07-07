@@ -31,4 +31,4 @@ sasl = ["rdkafka/sasl", "ssl"]
 
 
 [patch.crates-io]
-kafka_client = { path = "../kafka_client" }
+#kafka_client = { path = "../kafka_client" }

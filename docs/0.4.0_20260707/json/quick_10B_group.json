@@ -1,0 +1,73 @@
+{
+  "timestamp": "2026-07-07T12:58:11Z",
+  "config_file": "",
+  "comparisons": [
+    {
+      "scenario": "benchmark_quick_10B",
+      "role": "consumer",
+      "client_a": {
+        "client": "rdkafka",
+        "role": "consumer",
+        "scenario": "benchmark_quick_10B",
+        "runs": [
+          {
+            "client": "rdkafka",
+            "role": "consumer",
+            "scenario": "benchmark_quick_10B",
+            "duration_secs": 2.728607343,
+            "total_messages": 100000,
+            "total_bytes": 1000000,
+            "failures": 0,
+            "message_rate": 36648.732276023926,
+            "throughput": 366487.3227602393,
+            "avg_latency_ms": null,
+            "p50_latency_ms": null,
+            "p99_latency_ms": null,
+            "max_latency_ms": null,
+            "verification": null
+          }
+        ],
+        "avg_message_rate": 36648.732276023926,
+        "avg_throughput": 366487.3227602393,
+        "min_message_rate": 36648.732276023926,
+        "max_message_rate": 36648.732276023926,
+        "stddev_message_rate": 0.0,
+        "total_failures": 0,
+        "verification": null
+      },
+      "client_b": {
+        "client": "kafka_client",
+        "role": "consumer",
+        "scenario": "benchmark_quick_10B",
+        "runs": [
+          {
+            "client": "kafka_client",
+            "role": "consumer",
+            "scenario": "benchmark_quick_10B",
+            "duration_secs": 2.021343327,
+            "total_messages": 100000,
+            "total_bytes": 1000000,
+            "failures": 0,
+            "message_rate": 49472.05091992767,
+            "throughput": 494720.5091992767,
+            "avg_latency_ms": null,
+            "p50_latency_ms": null,
+            "p99_latency_ms": null,
+            "max_latency_ms": null,
+            "verification": null
+          }
+        ],
+        "avg_message_rate": 49472.05091992767,
+        "avg_throughput": 494720.5091992767,
+        "min_message_rate": 49472.05091992767,
+        "max_message_rate": 49472.05091992767,
+        "stddev_message_rate": 0.0,
+        "total_failures": 0,
+        "verification": null
+      },
+      "rate_diff_pct": 34.98980141338457,
+      "throughput_diff_pct": 34.98980141338454,
+      "winner": "kafka_client"
+    }
+  ]
+}

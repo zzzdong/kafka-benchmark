@@ -1,10 +1,12 @@
-use super::{BenchConsumer, BenchError, BenchProducer, ConsumerConfig, ProducerConfig, ConsumerMode};
 use super::Message as BenchMessage;
+use super::{
+    BenchConsumer, BenchError, BenchProducer, ConsumerConfig, ConsumerMode, ProducerConfig,
+};
+use rdkafka::Message;
 use rdkafka::admin::{AdminClient, AdminOptions, NewTopic, TopicReplication};
 use rdkafka::config::ClientConfig;
 use rdkafka::consumer::{Consumer, StreamConsumer};
 use rdkafka::producer::{BaseProducer, BaseRecord, Producer};
-use rdkafka::Message;
 use rdkafka::topic_partition_list::TopicPartitionList;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -15,13 +17,14 @@ pub struct RdKafkaProducer {
 
 impl RdKafkaProducer {
     pub fn new(config: &ProducerConfig) -> Result<std::sync::Arc<dyn BenchProducer>, BenchError> {
-        let client_config = config
-            .config
-            .iter()
-            .fold(ClientConfig::new(), |mut cfg, (key, value)| {
-                cfg.set(key, value);
-                cfg
-            });
+        let client_config =
+            config
+                .config
+                .iter()
+                .fold(ClientConfig::new(), |mut cfg, (key, value)| {
+                    cfg.set(key, value);
+                    cfg
+                });
 
         let producer: BaseProducer = client_config
             .create()
@@ -37,7 +40,13 @@ impl RdKafkaProducer {
 impl BenchProducer for RdKafkaProducer {
     /// Buffer and wait for available queue space. BaseProducer always queues
     /// internally; "wait for batch flush" means poll until queue has room.
-    async fn send(&self, topic: &str, partition: Option<i32>, payload: &[u8], key: &[u8]) -> Result<(), BenchError> {
+    async fn send(
+        &self,
+        topic: &str,
+        partition: Option<i32>,
+        payload: &[u8],
+        key: &[u8],
+    ) -> Result<(), BenchError> {
         let make_record = || {
             BaseRecord::to(topic)
                 .partition(partition.unwrap_or(-1))
@@ -63,7 +72,11 @@ impl BenchProducer for RdKafkaProducer {
 
     /// BaseProducer has no "direct send" — same as buffered send.
     /// librdkafka batches internally based on queue.buffering.max.ms.
-    async fn send_batch(&self, topic: &str, records: &[(Option<i32>, Vec<u8>, Vec<u8>)]) -> Result<usize, BenchError> {
+    async fn send_batch(
+        &self,
+        topic: &str,
+        records: &[(Option<i32>, Vec<u8>, Vec<u8>)],
+    ) -> Result<usize, BenchError> {
         let mut failures = 0;
         for (partition, payload, key) in records {
             if let Err(_e) = self.send(topic, *partition, payload, key).await {
@@ -107,22 +120,30 @@ impl RdKafkaConsumer {
 impl BenchConsumer for RdKafkaConsumer {
     async fn subscribe(&self, topics: &[&str]) -> Result<(), BenchError> {
         match self.mode {
-            ConsumerMode::Group => {
-                self.consumer
-                    .subscribe(topics)
-                    .map_err(|e| BenchError::ClientError(format!("Subscribe failed: {}", e)))
-            }
+            ConsumerMode::Group => self
+                .consumer
+                .subscribe(topics)
+                .map_err(|e| BenchError::ClientError(format!("Subscribe failed: {}", e))),
             ConsumerMode::Assign => {
                 // Direct partition assignment — no consumer group overhead.
                 // Fetch metadata to discover partitions, then assign all of them.
-                let topic = topics.first()
+                let topic = topics
+                    .first()
                     .ok_or_else(|| BenchError::ClientError("No topic specified".into()))?;
-                let metadata = self.consumer
+                let metadata = self
+                    .consumer
                     .fetch_metadata(Some(topic), std::time::Duration::from_secs(10))
-                    .map_err(|e| BenchError::KafkaError(format!("Failed to fetch metadata: {}", e)))?;
+                    .map_err(|e| {
+                        BenchError::KafkaError(format!("Failed to fetch metadata: {}", e))
+                    })?;
 
-                let topic_metadata = metadata.topics().iter().find(|t| t.name() == *topic)
-                    .ok_or_else(|| BenchError::ClientError(format!("Topic '{}' not found in metadata", topic)))?;
+                let topic_metadata = metadata
+                    .topics()
+                    .iter()
+                    .find(|t| t.name() == *topic)
+                    .ok_or_else(|| {
+                        BenchError::ClientError(format!("Topic '{}' not found in metadata", topic))
+                    })?;
 
                 let mut tpl = TopicPartitionList::new();
                 for partition in topic_metadata.partitions() {
@@ -158,7 +179,11 @@ impl BenchConsumer for RdKafkaConsumer {
     }
 }
 
-pub async fn create_topic(config: &HashMap<String, String>, topic: &str, partition_count: usize) -> Result<(), BenchError> {
+pub async fn create_topic(
+    config: &HashMap<String, String>,
+    topic: &str,
+    partition_count: usize,
+) -> Result<(), BenchError> {
     let client_config = config
         .iter()
         .fold(ClientConfig::new(), |mut cfg, (key, value)| {
@@ -170,7 +195,10 @@ pub async fn create_topic(config: &HashMap<String, String>, topic: &str, partiti
         .create()
         .map_err(|e| BenchError::ClientError(format!("Failed to create admin client: {}", e)))?;
 
-    match admin_client.delete_topics(&[topic], &AdminOptions::new()).await {
+    match admin_client
+        .delete_topics(&[topic], &AdminOptions::new())
+        .await
+    {
         Ok(_) => {
             println!("Topic '{}' deleted, recreating...", topic);
             tokio::time::sleep(std::time::Duration::from_secs(2)).await;
@@ -192,20 +220,27 @@ pub async fn create_topic(config: &HashMap<String, String>, topic: &str, partiti
         Ok(results) => {
             for result in results {
                 match result {
-                    Ok(_) => println!("Topic '{}' created with {} partitions", topic, partition_count),
+                    Ok(_) => println!(
+                        "Topic '{}' created with {} partitions",
+                        topic, partition_count
+                    ),
                     Err((msg, code)) => {
                         if code == rdkafka::error::RDKafkaErrorCode::TopicAlreadyExists {
                             println!("Topic '{}' already exists", topic);
                         } else {
-                            return Err(BenchError::KafkaError(format!("Failed to create topic: {} ({})", msg, code)));
+                            return Err(BenchError::KafkaError(format!(
+                                "Failed to create topic: {} ({})",
+                                msg, code
+                            )));
                         }
                     }
                 }
             }
             Ok(())
         }
-        Err(e) => {
-            Err(BenchError::KafkaError(format!("Failed to create topic: {}", e)))
-        }
+        Err(e) => Err(BenchError::KafkaError(format!(
+            "Failed to create topic: {}",
+            e
+        ))),
     }
 }
