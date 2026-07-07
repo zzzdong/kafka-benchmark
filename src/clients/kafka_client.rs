@@ -9,7 +9,6 @@ use kafka_client::{
     ProducerConfig as KafkaProducerConfig, ProducerRecord,
 };
 use std::collections::HashMap;
-use std::net::{SocketAddr, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -17,18 +16,12 @@ use std::time::Duration;
 // Shared bootstrap helper
 // ===========================================================================
 
-fn parse_bootstrap(config: &HashMap<String, String>) -> Result<Vec<SocketAddr>, BenchError> {
+fn parse_bootstrap(config: &HashMap<String, String>) -> Result<Vec<String>, BenchError> {
     let default = "localhost:9092".to_string();
     let servers = config.get("bootstrap.servers").unwrap_or(&default);
-    let addrs: Vec<SocketAddr> = servers
+    let addrs: Vec<String> = servers
         .split(',')
-        .map(|s| s.trim().to_socket_addrs())
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| {
-            BenchError::ClientError(format!("Invalid bootstrap servers '{}': {}", servers, e))
-        })?
-        .into_iter()
-        .flatten()
+        .map(|s| s.trim().to_string())
         .collect();
     if addrs.is_empty() {
         return Err(BenchError::ClientError(format!(
@@ -39,7 +32,7 @@ fn parse_bootstrap(config: &HashMap<String, String>) -> Result<Vec<SocketAddr>, 
     Ok(addrs)
 }
 
-async fn connect_client(addrs: Vec<SocketAddr>) -> Result<Client, BenchError> {
+async fn connect_client(addrs: Vec<String>) -> Result<Client, BenchError> {
     let client = Client::builder(addrs)
         .with_plaintext()
         .build()
@@ -195,7 +188,7 @@ impl BenchProducer for KafkaClientProducer {
 // ===========================================================================
 
 pub struct KafkaClientConsumer {
-    bootstrap_addrs: Vec<SocketAddr>,
+    bootstrap_addrs: Vec<String>,
     stream: tokio::sync::Mutex<Option<ConsumerStream>>,
     mode: ConsumerMode,
     config: HashMap<String, String>,
